@@ -45,11 +45,18 @@ Rust is canonical. Crusts are thin wrappers — no logic, just type bridging.
 
 ## Testing
 
-```bash
-cargo test --all-features    # all tests + doc tests
-cargo clippy --all-features  # lint
-cargo doc --all-features     # docs
-```
+`just ci` runs what a pull request must pass, and CI runs the same recipes. It needs just, uv, cargo-deny, gitleaks and
+zizmor, and the `wasm32-unknown-unknown` target.
+
+| Recipe | What it holds |
+|---|---|
+| `just rust` | format, lints, tests, docs, the crate without features, and the package as crates.io would build it |
+| `just bindings` | the wheel imports when installed alone; the wasm crate compiles for its target |
+| `just supply-chain` | no known vulnerability, unexpected license or source; no secret in history; no unsafe workflow |
+| `just experiments` | [ix](https://github.com/mox-labs/gnx) searches for an input that breaks the Python binding |
+
+When ix finds one it prints the smallest it found. Add it to the test as an `@example` along with the fix. Finding none is
+not proof that there is none; the report says how much a clean search shows.
 
 ## Releasing
 

@@ -12,3 +12,8 @@ __pycache__/
 uv.lock
 scratch/
 research/
+
+.ix/
+experiment.registration.json
+.pytest_cache/
+.hypothesis/

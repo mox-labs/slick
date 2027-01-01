@@ -1,0 +1,29 @@
+name: tools
+description: just, uv, gitleaks, zizmor and cargo-deny, each at a fixed version and checked against its checksum before it is unpacked.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      # zizmor's concern is a PATH built from someone else's input; this one is a fixed folder.
+      run: | # zizmor: ignore[github-env]
+        set -euo pipefail
+        bin="$HOME/.slick-tools"; mkdir -p "$bin" "$RUNNER_TEMP/dl"; cd "$RUNNER_TEMP/dl"
+        fetch() { # url sha256 archive-member
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o tool.tar.gz "$1"
+          echo "$2  tool.tar.gz" | sha256sum -c -
+          tar -xzf tool.tar.gz "$3"; mv "$3" "$bin/"
+        }
+        gh=https://github.com
+        fetch $gh/casey/just/releases/download/1.58.0/just-1.58.0-x86_64-unknown-linux-musl.tar.gz \
+          4a5cc2f53e6f0f8c59092a6cc38291eb729d46a7dd95d3ae582008881b84931d just
+        for t in uv uvx; do
+          fetch $gh/astral-sh/uv/releases/download/0.13.8/uv-x86_64-unknown-linux-gnu.tar.gz \
+            5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91 uv-x86_64-unknown-linux-gnu/$t
+        done
+        fetch $gh/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+          551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb gitleaks
+        fetch $gh/zizmorcore/zizmor/releases/download/v1.31.1/zizmor-x86_64-unknown-linux-gnu.tar.gz \
+          d185f726bdaf92df78273217dfdd24ebcd6b0ef48cf3ce776ff5762b6e138c99 zizmor
+        fetch $gh/EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl.tar.gz \
+          9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f cargo-deny-0.20.2-x86_64-unknown-linux-musl/cargo-deny
+        echo "$bin" >> "$GITHUB_PATH"

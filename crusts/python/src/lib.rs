@@ -11,7 +11,7 @@ use std::collections::HashMap;
 // ═══════════════════════════════════════════════════════════════════════
 
 /// Component manifest — the structural surface for composition and discovery.
-#[pyclass(frozen, get_all)]
+#[pyclass(frozen, get_all, skip_from_py_object)]
 #[derive(Debug, Clone)]
 pub struct Manifest {
     pub type_url: String,
@@ -66,7 +66,7 @@ impl Manifest {
 // ═══════════════════════════════════════════════════════════════════════
 
 /// Typed structured data envelope: type URL + opaque JSON value.
-#[pyclass(frozen, get_all)]
+#[pyclass(frozen, get_all, skip_from_py_object)]
 #[derive(Debug, Clone)]
 pub struct TypedStruct {
     pub type_url: String,

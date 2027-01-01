@@ -1,0 +1,17 @@
+name: python-binding
+question: Is there a manifest that Python loses on its way through Rust, or text that breaks the reader?
+genre: fuzz
+subjects:
+  binding:
+    type: code
+    files: [../../crusts/python/src/lib.rs, ../../src/manifest.rs, tests/test_binding.py]
+probes:
+  - id: round-trip
+    type: property
+    test: tests/test_binding.py::test_a_manifest_survives_json
+    python: ../../target/wheel/.venv/bin/python
+  - id: refuses-cleanly
+    type: property
+    test: tests/test_binding.py::test_bad_text_is_a_value_error
+    python: ../../target/wheel/.venv/bin/python
+primary: {metric: property_held}

@@ -1,11 +1,9 @@
 from ._native import (
-    Kind,
     Manifest,
-    TypedConfig,
+    TypedStruct,
 )
 
 __all__ = [
-    "Kind",
     "Manifest",
-    "TypedConfig",
+    "TypedStruct",
 ]
