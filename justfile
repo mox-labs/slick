@@ -9,7 +9,7 @@ default:
     @just --list
 
 # Everything a pull request must pass.
-ci: rust bindings supply-chain experiments
+ci: rust bindings supply-chain semver mutants experiments
 
 # Format, lints, tests, docs, and the crate with each feature set a user can pick.
 rust:
@@ -35,7 +35,20 @@ wheel:
 supply-chain:
     cargo deny --locked --workspace --all-features check
     gitleaks detect --no-banner --redact --log-opts=HEAD
-    zizmor .github
+    uvx zizmor@1.31.1 .github
+
+# The public API against the version on crates.io: a break needs a version that says so.
+semver:
+    cargo semver-checks --package slickit --all-features
+
+# Seed small faults in the Rust lines this branch changed; each must fail a test.
+mutants:
+    mkdir -p target && git diff --merge-base origin/main -- '*.rs' > target/changed.diff
+    if [ -s target/changed.diff ]; then cargo mutants --package slickit --all-features --in-diff target/changed.diff -o target; else echo "no Rust changed"; fi
+
+# The same over the whole crate.
+mutants-all:
+    cargo mutants --package slickit --all-features -o target
 
 # ix searches for an input that breaks the Python binding. Exit 17 is a counterexample, and fails.
 # The design is frozen here, per run: what is under test is the wheel just built.
