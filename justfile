@@ -22,14 +22,15 @@ rust:
 
 # The wheel a user installs, imported away from the source tree; and the wasm crate on its own target.
 bindings: wheel
-    cd target/wheel && .venv/bin/python -I -c "import slickit; [getattr(slickit, n) for n in slickit.__all__]; print('imports:', slickit.__all__)"
+    .wheel/bin/python -I -c "import slickit; [getattr(slickit, n) for n in slickit.__all__]; print('imports:', slickit.__all__)"
     cargo check --locked --target wasm32-unknown-unknown -p slickit-crust-wasm
 
-# Build the wheel and install it alone into target/wheel/.venv.
+# Build the wheel and install it alone into .wheel, emptied first. Not under target/: CI caches
+# that, and a wheel left from an earlier run must never be the one tested.
 wheel:
-    uvx {{maturin}} build --locked --release --manifest-path crusts/python/Cargo.toml --interpreter python3.12 --out target/wheel/dist
-    uv venv --quiet --clear --python 3.12 target/wheel/.venv
-    uv pip install --quiet --python target/wheel/.venv/bin/python --reinstall --no-index --find-links target/wheel/dist slickit
+    uv venv --quiet --clear --python 3.12 .wheel
+    uvx {{maturin}} build --locked --release --manifest-path crusts/python/Cargo.toml --interpreter python3.12 --out .wheel/dist
+    uv pip install --quiet --python .wheel/bin/python --no-index --find-links .wheel/dist slickit
 
 # Known vulnerabilities, licenses and sources (deny.toml); secrets in this branch's whole history; the workflows.
 supply-chain:
@@ -49,6 +50,6 @@ mutants:
 # ix searches for an input that breaks the Python binding. Exit 17 is a counterexample, and fails.
 # The design is frozen here, per run: what is under test is the wheel just built.
 experiments: wheel
-    uv pip install --quiet --python target/wheel/.venv/bin/python pytest==9.0.2 hypothesis==6.179.0
+    uv pip install --quiet --python .wheel/bin/python pytest==9.0.2 hypothesis==6.179.0
     uvx --python 3.12 --from "{{ix}}" ix register lab/python-binding $([ ! -f lab/python-binding/experiment.registration.json ] || echo --amend --reason rebuilt)
     uvx --python 3.12 --from "{{ix}}" ix run lab/python-binding
