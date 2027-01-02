@@ -29,8 +29,7 @@ jobs:
           - supply-chain
           - semver
           - experiments
-          # a pull request seeds faults in the lines it changed; main and the weekly run, in all of it
-          - ${{ github.event_name == 'pull_request' && 'mutants' || 'mutants-all' }}
+          - mutants
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

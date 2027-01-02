@@ -41,13 +41,9 @@ supply-chain:
 semver:
     cargo semver-checks --package slickit --all-features
 
-# Seed small faults in the Rust lines this branch changed; each must fail a test.
+# Seed small faults across the crate; each must fail a test. All of it, every time: limited to
+# the changed lines, a run that found nothing it could build would pass having tested nothing.
 mutants:
-    mkdir -p target && git diff --merge-base origin/main -- '*.rs' > target/changed.diff
-    if [ -s target/changed.diff ]; then cargo mutants --package slickit --all-features --in-diff target/changed.diff -o target; else echo "no Rust changed"; fi
-
-# The same over the whole crate.
-mutants-all:
     cargo mutants --package slickit --all-features -o target
 
 # ix searches for an input that breaks the Python binding. Exit 17 is a counterexample, and fails.
