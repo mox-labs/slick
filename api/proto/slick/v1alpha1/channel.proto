@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+// Flows live on a channel. PROPOSED in RFC-0004. Nobody writes one of these: a host opens flows on a
+// channel, and slick gives it these messages.
+package slick.v1alpha1;
+
+import "google/protobuf/any.proto";
+import "slick/v1alpha1/construct.proto";
+
+// One thing put on a channel. It is never changed or removed.
+message Entry {
+  // Its place on the channel, from 0. The channel gives it.
+  uint64 sequence = 1;
+  // Who put it there: a flow, by its name on the channel, or anyone else. For a flow
+  // slick writes it. For anyone else the host says who it is, and nobody can take a flow's name.
+  string author = 2;
+  // A type URL or a condition's name, as on a frame.
+  string name = 3;
+  google.protobuf.Any value = 4;
+  // The places of the entries this one is about. Each is on the channel already. For a flow slick
+  // writes it: the entries its run was given.
+  repeated uint64 about = 5;
+}
+
+// What a flow works on, once: one entry for each name it requires, which belong together.
+message Work {
+  // The flow's name on the channel.
+  string flow = 1;
+  // The places of the entries, in the order the flow requires their names.
+  repeated uint64 given = 2;
+}
+
+// How a step ended, kept on the channel beside the entries. It starts nothing.
+message Ending {
+  Work work = 1;
+  // The step's id in its run.
+  string id = 2;
+  oneof how {
+    // The data its command wrote, including what the flow does not provide.
+    Results wrote = 3;
+    // What was chosen from the frames it was handed.
+    Results chose = 4;
+    // The host gave up on it, and why.
+    Skipped skipped = 5;
+  }
+}
+
+message Results {
+  repeated Frame frames = 1;
+}

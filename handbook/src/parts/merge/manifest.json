@@ -1,0 +1,20 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.Merge"
+  },
+  "spec": {
+    "description": "Reads several texts and writes one from them.",
+    "commands": [
+      {
+        "name": "merge",
+        "description": "Puts several texts together.",
+        "config": "mock.v1.MergeConfig",
+        "provides": [
+          "mock.v1.Merged"
+        ]
+      }
+    ]
+  }
+}

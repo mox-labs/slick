@@ -1,0 +1,20 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.Judge"
+  },
+  "spec": {
+    "description": "Reads several texts and chooses the shortest.",
+    "commands": [
+      {
+        "name": "judge",
+        "description": "Chooses one of several texts.",
+        "config": "mock.v1.JudgeConfig",
+        "provides": [
+          "mock.v1.Verdict"
+        ]
+      }
+    ]
+  }
+}

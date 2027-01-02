@@ -1,0 +1,35 @@
+# A registry that discards HashMap::insert's return value lets a later registration replace
+# an earlier one silently. Flags an insert used as a bare statement when it sits inside a
+# function named register*, or targets a field named like a registry (factories, codecs,
+# handlers, plugins, registry). A function that checks contains_key first, or code that
+# inspects the returned Option (is_some, if let Some), passes. Edit FIELD's regex to your
+# project's names.
+id: registry-last-wins-rust
+language: rust
+severity: warning
+message: >-
+  This registration discards the result of insert, so a duplicate silently replaces the
+  earlier entry. Refuse a duplicate, or make overriding an explicit, named act.
+rule:
+  kind: expression_statement
+  has:
+    pattern: $MAP.insert($K, $V)
+  any:
+    - inside:
+        kind: function_item
+        has:
+          field: name
+          regex: ^register
+        stopBy: end
+    - has:
+        pattern: self.$FIELD.insert($K, $V)
+  not:
+    inside:
+      kind: function_item
+      has:
+        pattern: $M.contains_key($Q)
+        stopBy: end
+      stopBy: end
+constraints:
+  FIELD:
+    regex: (?i)(factor|codec|handler|plugin|registr)

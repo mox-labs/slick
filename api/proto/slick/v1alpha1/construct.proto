@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+// The board a flow's steps share.
+package slick.v1alpha1;
+
+import "google/protobuf/any.proto";
+
+// One thing on the board: a piece of data a command wrote, or a condition a step achieved.
+message Frame {
+  // A type URL for data, a condition's name for a condition. The check and the run read nothing
+  // else of a frame.
+  string name = 1;
+  // Who made it. In a run, the name of the step that added it, and for a frame a flow used as a step
+  // hands back, the name of that step. A frame a run is given has none, but on a channel it has who put
+  // it there, and a flow used as a step is given frames that keep theirs.
+  string author = 2;
+  // The data. It names its own type. A condition's frame carries what its step's command wrote,
+  // or the value its step chose, so a step that waits for the condition is handed it. slick carries a
+  // value and never reads it.
+  google.protobuf.Any value = 3;
+}
+
+// The board, the Construct. It is a composite: a construct is made of what each step added and of
+// other constructs, one for each round of a `Loop` and each branch of a `Parallel`. Nothing on it is
+// changed or removed.
+//
+// Read flat, it is a list of frames: each part's `frames`, or those of its `construct`, in order. A
+// step requires names of that list, and the order is something a reader may rely on.
+message Construct {
+  message Part {
+    // The step that added this, by name. Empty for what the flow was given, whoever made it: a run has it
+    // in `frames`, and a flow used as a step in `construct`, kept apart as it was made outside.
+    string step = 1;
+    // Of a `Loop`, the round, and of a `Parallel`, the branch, from 1. Otherwise 0.
+    uint32 index = 2;
+    // What the step added to this construct.
+    repeated Frame frames = 3;
+    // What was added in that round or branch, or what a flow used as a step was given. It is part of this
+    // construct. A round or branch that added nothing has an empty one. An integrator is not shown those
+    // whose steps can add none of the names it requires, and the others keep their numbers.
+    Construct construct = 4;
+    // For a step that uses a flow: that flow's own board. It is here to be looked at and is not part
+    // of this construct: `frames` has what the flow handed back. Only a run's result has it.
+    Construct inside = 5;
+    // Why something may be missing here: this step, if the host gave it up, or its id, if it was passed over
+    // because a name it requires had no frame. For a step that uses a flow, the steps inside it.
+    repeated Skipped skipped = 6;
+    repeated string passed_over = 7;
+  }
+  repeated Part parts = 1;
+}
+
+// A step the host gave up on. slick keeps the reason and the message and reads neither.
+message Skipped {
+  // The step's id.
+  string id = 1;
+  // The attempt that was skipped. Those before it were tried again.
+  uint32 attempt = 2;
+  // One of three. `failed`: it answered with an error, or with what the step cannot take.
+  // `unanswered`: no answer came in the time the host gives one. `stopped`: the host or a person
+  // stopped it.
+  string reason = 3;
+  // What the host says about it, such as the error's text. May be empty.
+  string message = 4;
+}

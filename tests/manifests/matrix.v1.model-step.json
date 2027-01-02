@@ -1,0 +1,20 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "matrix.v1.model-step"
+  },
+  "spec": {
+    "description": "One model call as a component.",
+    "commands": [
+      {
+        "name": "call",
+        "description": "Renders what it is handed into its prompt, calls the model once and writes the answer. The config has one field, `prompt`.",
+        "config": "matrix.v1.ModelStepConfig",
+        "provides": [
+          "matrix.v1.model-call"
+        ]
+      }
+    ]
+  }
+}

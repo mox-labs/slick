@@ -1,0 +1,48 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "guild.v1.Guild"
+  },
+  "spec": {
+    "description": "The later phases of an architecture review panel, after its reviewers have given verdicts.",
+    "commands": [
+      {
+        "name": "tally",
+        "description": "Counts every verdict it is handed. The consensus is always written. Blocking, dispute and unanimity are each written only when they apply.",
+        "config": "guild.v1.TallyConfig",
+        "requires": [
+          "matrix.v1.AgentResponse"
+        ],
+        "provides": [
+          "guild.v1.Consensus",
+          "guild.v1.Blocking",
+          "guild.v1.Dispute",
+          "guild.v1.Unanimity"
+        ]
+      },
+      {
+        "name": "deliberate",
+        "description": "The dissenting reviewers explain and the others respond. Runs on a dispute.",
+        "config": "guild.v1.DeliberateConfig",
+        "requires": [
+          "guild.v1.Dispute"
+        ],
+        "provides": [
+          "guild.v1.Deliberation"
+        ]
+      },
+      {
+        "name": "challenge",
+        "description": "When every verdict approves, asks the panel to name a concern it dismissed.",
+        "config": "guild.v1.ChallengeConfig",
+        "requires": [
+          "guild.v1.Unanimity"
+        ],
+        "provides": [
+          "guild.v1.ChallengeAnswers"
+        ]
+      }
+    ]
+  }
+}

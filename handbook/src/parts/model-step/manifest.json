@@ -1,0 +1,20 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "matrix.v1.model-step"
+  },
+  "spec": {
+    "description": "Calls a model once and gives back the text it wrote.",
+    "commands": [
+      {
+        "name": "call",
+        "description": "Calls a model once.",
+        "config": "matrix.v1.ModelStepConfig",
+        "provides": [
+          "matrix.v1.model-call"
+        ]
+      }
+    ]
+  }
+}

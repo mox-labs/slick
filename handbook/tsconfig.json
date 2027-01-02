@@ -1,0 +1,9 @@
+{
+	"compilerOptions": {
+		"target": "es2023", "module": "esnext", "moduleResolution": "bundler", "strict": true, "skipLibCheck": true,
+		"verbatimModuleSyntax": true, "allowJs": true, "checkJs": false, "noEmit": true, "types": ["vite/client", "svelte"],
+		"paths": { "slickit": ["../crusts/wasm/slickit.ts"], "@bufbuild/protobuf": ["./node_modules/@bufbuild/protobuf"], "@bufbuild/protobuf/*": ["./node_modules/@bufbuild/protobuf/dist/esm/*"] }
+	},
+	"include": ["src"],
+	"exclude": ["src/code"]
+}

@@ -1,0 +1,20 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Agent",
+  "metadata": {
+    "name": "matrix.v1.AgentStep"
+  },
+  "spec": {
+    "description": "Runs one named agent on a model runtime.",
+    "commands": [
+      {
+        "name": "run",
+        "description": "Gives the agent named in the config everything the step is handed and writes its reply. The config has two fields, `agent` (one of extract, judge, dijkstra, vector, lamport, lotfi, ixian) and `runtime` (hardline).",
+        "config": "matrix.v1.AgentStepConfig",
+        "provides": [
+          "matrix.v1.AgentResponse"
+        ]
+      }
+    ]
+  }
+}

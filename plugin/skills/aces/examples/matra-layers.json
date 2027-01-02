@@ -1,0 +1,34 @@
+{
+  "language": "rust",
+  "scan": ["src/**/*.rs"],
+  "layers": [
+    {"name": "domain",
+     "files": ["src/domain.rs"],
+     "allow": ["std", "core", "alloc", "serde", "thiserror"],
+     "forbid": ["tracing"]},
+    {"name": "ports",
+     "files": ["src/source/mod.rs", "src/decompose/mod.rs", "src/nlp/mod.rs", "src/embed/mod.rs"],
+     "allow": ["std", "core", "alloc", "crate::domain"],
+     "forbid": ["tracing"]},
+    {"name": "adapters",
+     "files": ["src/source/directory.rs", "src/source/file.rs",
+               "src/decompose/markdown.rs", "src/decompose/plain.rs",
+               "src/nlp/udpipe.rs", "src/embed/model2vec.rs"],
+     "allow": ["*", "crate::domain", "crate::config",
+               "crate::source", "crate::decompose", "crate::nlp", "crate::embed"]},
+    {"name": "pure",
+     "files": ["src/metrics/**/*.rs", "src/extraction/**/*.rs", "src/hearst.rs"],
+     "allow": ["*", "crate::domain", "crate::stopwords", "crate::metrics", "crate::extraction"]},
+    {"name": "root",
+     "files": ["src/lib.rs", "src/config.rs", "src/stopwords.rs", "src/bin/matra.rs"],
+     "allow": ["*", "crate"]},
+    {"name": "cli",
+     "files": ["src/cli/**/*.rs"],
+     "allow": ["*", "crate::Engine", "crate::Ingest", "crate::extraction", "crate::config", "crate::domain", "crate::cli"]}
+  ],
+  "single_importer": [
+    {"name": "udpipe_rs", "only": "src/nlp/udpipe.rs"},
+    {"name": "safetensors", "only": "src/embed/model2vec.rs"},
+    {"name": "tokenizers", "only": "src/embed/model2vec.rs"}
+  ]
+}

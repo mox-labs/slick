@@ -1,0 +1,12 @@
+name = "slick"
+defaultTargets = ["Composition", "Coordination", "slick"]
+
+[[lean_lib]]
+name = "Composition"
+
+[[lean_lib]]
+name = "Coordination"
+
+[[lean_exe]]
+name = "slick"
+root = "Main"

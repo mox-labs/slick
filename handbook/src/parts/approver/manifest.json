@@ -1,0 +1,21 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.Approver"
+  },
+  "spec": {
+    "description": "Reads a draft and approves it, or leaves the approval out.",
+    "commands": [
+      {
+        "name": "approve",
+        "description": "Approves a draft that keeps to a rule.",
+        "config": "mock.v1.ApproveConfig",
+        "provides": [
+          "mock.v1.Seen",
+          "mock.v1.Approval"
+        ]
+      }
+    ]
+  }
+}

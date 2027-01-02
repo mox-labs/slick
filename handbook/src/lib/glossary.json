@@ -1,0 +1,171 @@
+[
+	{
+		"term": "About",
+		"says": "Which earlier entries on a channel an entry speaks of. slick fills it in for flows; people say it, or their screen does.",
+		"chapter": "about"
+	},
+	{
+		"term": "Channel",
+		"says": "A shared list where flows and people leave things for each other. Everyone can add; nobody can change or remove.",
+		"chapter": "channel"
+	},
+	{
+		"term": "Check",
+		"says": "slick’s reading of a flow before anything runs. It finds steps that need what nothing before them gives, and promises nobody keeps.",
+		"chapter": "no-holes"
+	},
+	{
+		"term": "Circuit",
+		"says": "A flow kept open on a channel. It makes one run for each set of entries that belongs together.",
+		"chapter": "channel",
+		"also": [
+			"live flow"
+		]
+	},
+	{
+		"term": "Combinator",
+		"says": "A way of holding steps together: Parallel, Loop or Integrate.",
+		"chapter": "component",
+		"also": [
+			"combinators"
+		]
+	},
+	{
+		"term": "Component",
+		"says": "A piece of work that a program can run by itself. It is handed frames and gives back data.",
+		"chapter": "component",
+		"also": [
+			"part"
+		]
+	},
+	{
+		"term": "Composition",
+		"says": "Putting parts together into a flow, and running it to its end.",
+		"chapter": "beyond-one-run"
+	},
+	{
+		"term": "Condition",
+		"says": "A name for something that holds in this flow: something is there to use, or something has happened. The flow states it, and slick adds it when the step is done.",
+		"chapter": "what-a-condition-is",
+		"also": [
+			"conditions"
+		]
+	},
+	{
+		"term": "Config",
+		"says": "What you set for one use of a component. Its type says which component is meant.",
+		"chapter": "manifest"
+	},
+	{
+		"term": "Construct",
+		"says": "The record of a run: every frame, in the order it was added, with branches and rounds kept apart.",
+		"chapter": "construct",
+		"also": [
+			"board"
+		]
+	},
+	{
+		"term": "Coordination",
+		"says": "Keeping several pieces of work in step when they arrive at different times and take as long as they take.",
+		"chapter": "beyond-one-run"
+	},
+	{
+		"term": "Flow",
+		"says": "Steps set up for one job, with what they promise together. It can be used as a step in another flow.",
+		"chapter": "arranged"
+	},
+	{
+		"term": "Frame",
+		"says": "One thing on the record: a name, the step that made it, and the data.",
+		"chapter": "construct",
+		"also": [
+			"frames"
+		]
+	},
+	{
+		"term": "Host",
+		"says": "The program that builds the components and calls them. It has the clock, and decides whether to try again.",
+		"chapter": "who-does-what"
+	},
+	{
+		"term": "Integrate",
+		"says": "The combinator that brings together everything made under one name.",
+		"chapter": "integrate"
+	},
+	{
+		"term": "Integrator",
+		"says": "What you put in an Integrate: Last, All, or any component, such as a judge.",
+		"chapter": "integrate"
+	},
+	{
+		"term": "Kernel",
+		"says": "The part of slick that checks flows and says which step is due. Written once, in Rust.",
+		"chapter": "in-code"
+	},
+	{
+		"term": "Loop",
+		"says": "The combinator that runs the same steps a fixed number of rounds. Each round sees what the earlier ones made.",
+		"chapter": "loop"
+	},
+	{
+		"term": "Manifest",
+		"says": "The file in which a component, or a flow, says what it is, what it needs and what it gives.",
+		"chapter": "manifest"
+	},
+	{
+		"term": "Monitor",
+		"says": "A component that compares something with a rule, and says so when the rule holds or is broken.",
+		"chapter": "watching"
+	},
+	{
+		"term": "Outcome",
+		"says": "What holds once a step is done.",
+		"chapter": "before-and-after"
+	},
+	{
+		"term": "Parallel",
+		"says": "The combinator that runs branches side by side. A branch can’t see its neighbours.",
+		"chapter": "parallel"
+	},
+	{
+		"term": "Precondition",
+		"says": "What has to hold before a step can start.",
+		"chapter": "before-and-after"
+	},
+	{
+		"term": "Provides",
+		"says": "The list of what a component, a step or a flow gives.",
+		"chapter": "the-gap"
+	},
+	{
+		"term": "Registry",
+		"says": "A list of parts. One is asked by description, to find a part. The other is asked by type, to build it.",
+		"chapter": "finding",
+		"also": [
+			"registries"
+		]
+	},
+	{
+		"term": "Requires",
+		"says": "The list of what a component, a step or a flow needs before it can start.",
+		"chapter": "the-gap"
+	},
+	{
+		"term": "Step",
+		"says": "One use of a component in a flow, with its config.",
+		"chapter": "arranged"
+	},
+	{
+		"term": "Timeout",
+		"says": "The moment you stop waiting for an answer. It means no answer yet, and not that the work failed.",
+		"chapter": "no-answer"
+	},
+	{
+		"term": "Type",
+		"says": "What a piece of data is, or which config is meant. The component states it.",
+		"chapter": "what-a-condition-is",
+		"also": [
+			"types"
+		]
+	}
+]

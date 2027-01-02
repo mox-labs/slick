@@ -1,132 +1,86 @@
-# slickit
+# slick
 
-Semantic, LLM-Interpretable Component Kit. Foundation types for composable components across the mox ecosystem.
+slick is the Semantic, LLM-Interpretable Component Kit. A component declares what it requires and provides. A flow is
+a composition of components configured for a specific case. slick checks a flow before anything runs and says which
+step of a run is due. A host builds the components and runs them: slick runs nothing.
 
-**Package**: `slickit` on crates.io, PyPI, npm
-**Lib name**: `slick` (what you `use`)
-**License**: Apache-2.0
+This is the 0.4.0 alpha, written anew and not released. `README.md` shows its use, `CONTRIBUTING.md` how to build and
+test it, and `handbook/` explains it and says why it is this way.
 
-## Architecture
+## What is true, in this order
 
-Two layers, one crate:
+1. **The formal model:** `formal/` (Lean 4; `RESULTS.md` says what is proved, under which hypotheses, and what is not).
+   Ask the principal before changing a definition or a statement.
+2. **The RFCs:** `rfcs/`. 0003 is composition, 0004 coordination. 0002 came first: it still holds for the documents
+   and the calls, and where a later one or the table below differs, that one holds.
+3. **The protos:** `api/proto/slick/v1alpha1/`, with xDS's typed extension config under `api/third_party/`.
+4. The code. Where it differs from 1 to 3, the code is wrong.
 
-| Layer | Feature | Types |
-|-------|---------|-------|
-| Runtime | default | `TypedConfig`, `TypedRegistry`, `TypedRegistryBuilder`, `RegistryError` |
-| Authoring | `manifest` | `Kind`, `Manifest` |
+## Decisions in force
 
-Bridge: `Manifest.type_url` = `TypedConfig.type_url`.
+The principal's rulings:
 
-### TypedRegistry
+- **The types are generated from the protos** in every language, and never written by hand. A manifest is JSON; the
+  command line tool also reads YAML.
+- **`TypedStruct`** carries a config or a frame's value that has no proto. slick reads a frame's name and never its value.
+- **The registries are per language**, with the same two names. A `TypedExtensionRegistry` goes from a config's type
+  URL to what builds the component. A `SemanticExtensionRegistry` is asked by description, by whoever composes a flow:
+  by words now, by meaning later. Only the catalog is in the kernel, and nothing that builds crosses a binding.
+- **An agent is a kind of its own.** `kind: Agent` stays, and the kernel treats every kind alike.
+- **Steps run in the order written.** The kernel derives no order. A loop runs its rounds, with no early end.
+- **The same item counts once under a name** when it is handed over. The record keeps every time it was chosen.
 
-Generic `type_url → factory → instance`. Inspired by Envoy's `TypedExtensionConfig` + `FactoryRegistry`, but uses Rust's monomorphization + trait-on-type pattern instead of C++/JVM factory objects (see BoxedIntoFactory pattern in `~/oss/research/axum-mastery.md`).
+Agreed or proposed defaults, which the alpha is there to try. If one is reopened, change it and say so:
 
-- Builder pattern, immutable after `.build()`
-- `Send + Sync` factories
-- Two params: `T` (instance type), `E` (error type)
-- `register_unique` panics on duplicates (for distributed registration via `inventory`)
+| Decision | In the code |
+|---|---|
+| Seven calls | `start`, `next`, `complete`, `choose`, `retry`, `skip`, `result`. There is no `fail`: a host that meets an error calls `retry` or `skip`. |
+| `retry` and `skip` take the attempt number | A handler for attempt 1 cannot retry or skip a live attempt 2. |
+| `skip` takes a reason and a message | `failed`, `unanswered` or `stopped`, and what the host says. slick reads neither. |
+| A component is always called with two arguments | The frames, and the construct or nothing. |
+| A frame handed back is a choice | In `drive` and `drive_channel`, a component that integrates and hands back only frames it was handed has chosen them. |
+| An answer the step cannot take is a failed attempt | The host loops retry and then skip. A host driving by hand gets the refusal and decides. |
+| A refusal changes nothing | `Refusal {code, id, names, message}`. The codes are in `run.proto`. |
+| A condition's name has no `.` or `/`, a step's no `/` or `#` | `bad-manifest`. |
+| A name is established when the run made a frame of it | What the flow was given does not count. |
+| A channel lets go of a run that is over | Its work cannot be started again. |
+| Most rules of a channel | Proposed, in RFC-0004. A channel lives in one process. Flows across processes, languages or machines are a later project. |
 
-### Manifest
+## The tree
 
-Component descriptor for composition and discovery:
+| Path | What |
+|---|---|
+| `src/check.rs` | the catalog and the check |
+| `src/run.rs` | a run. It keeps only the answers it was given and walks the flow from the top on every call. Keep that shape |
+| `src/channel.rs` | flows live on a channel. Each piece of work is a `Run` |
+| `src/host.rs`, `src/registry.rs` | the Rust host's part |
+| `src/model.rs` | what the generator does not write, and the words of each problem |
+| `src/gen/` | generated by `api/gen` |
+| `src/bin/` | the command line tool, and the guide it prints for `--skill` |
+| `crusts/python`, `crusts/wasm` | the bindings, each a workspace of its own |
+| `tests/cases.jsonl` | 45 cases with the model's answers, a copy of `formal/Cases/cases.jsonl`, played in all three languages |
+| `tests/construct.rs`, `tests/channel.rs` | plain tests, and two comparisons with the model's program on generated input, which a plain `cargo test` leaves out |
+| `tests/order.rs` | a host that ends steps in any order leaves the same board |
+| `examples/issue-digest` | a flow on the real recon and matrix, with matrix's mock for the model |
+| `plugin/` | the Claude Code plugin. Its tools call the `slick` command, and its end-to-end test runs the one built here |
+| `handbook/` | the documentation. Nothing it shows as slick's may come from anything but the kernel |
 
-```rust
-pub struct Manifest {
-    pub kind: Kind,                 // Agent | Capability | Skill | Flow
-    pub type_url: String,           // globally unique identity
-    pub description: String,        // human + LLM readable
-    pub invoke: Option<String>,     // execution incantation, opaque to SLICK
-    pub requires: Vec<String>,      // input type_urls
-    pub provides: Vec<String>,      // output type_urls
-}
-```
+JSON is protobuf's JSON form everywhere: lowerCamelCase, and an empty field is left out, so a reader takes an absent
+field as empty.
 
-### The Four Kinds
+## How to work here
 
-| Kind | Contract |
-|------|----------|
-| Agent | Autonomous reasoning, session-based |
-| Capability | Stateless function, single invocation |
-| Skill | Knowledge/context, no execution |
-| Flow | Orchestrated composition of components |
+- Keep it small. Every consumer reads this kernel: no rule, code or bound for a case no ordinary flow hits. Say how
+  many lines a change added and removed.
+- Say **condition** for a name that belongs to a flow, never "key". Describe a thing before giving its name.
+- Real components only. Label a stand-in or a mock as one.
+- A test checks what the RFC asks, not how the code does it. The formal model's answers are the independent check.
+- After a change to what a flow or a manifest looks like: the protos, the guide (`src/bin/guide.md`), the handbook and
+  the plugin's `composing-flows` skill follow it in the same change.
+- The person here is the principal, and the two of you are collaborators. No ownership language, in code, docs or commits.
 
-### Crusts
+## Hard rules
 
-Thin language bindings — no logic, just type bridging:
-
-- `crusts/python/` — PyO3, publishes as `slickit` on PyPI
-- `crusts/wasm/` — wasm-bindgen, publishes as `slickit` on npm
-
-Rust is canonical. Crusts mirror.
-
-## What SLICK Does NOT Own
-
-- No circuit/DAG types (geist-edge)
-- No circuit executor (geist-edge)
-- No policy engine (x.uma)
-- No component protocol (geist-edge)
-- No skill content (convention: `invoke --skill`)
-
-## Conventions
-
-### type_url
-
-Format: `<namespace>.<version>.<Resource>` — e.g., `mox.geist.processors.v1.AccessControl`
-
-### Skill discovery
-
-Convention, not infrastructure:
-- Capability/Agent: `invoke --skill` outputs SKILL.md
-- Skill (Kind): the component IS the semantic surface
-- Flow: `SKILL.md` in repo by convention
-
-### invoke field
-
-Opaque to SLICK. Stores the execution incantation (e.g., `uvx mox/tools/recon`). SLICK stores it, never interprets it.
-
-## Downstream Consumers
-
-| System | Uses | Language |
-|--------|------|----------|
-| geist-edge | `TypedRegistry` for processor registry | Rust |
-| x.uma/rumi | `TypedRegistry` for matcher/input/action registries | Rust |
-| x.uma/puma | `Manifest`, `Kind`, `TypedConfig` | Python (via slickit) |
-| x.uma/bumi | `Manifest`, `Kind`, `TypedConfig` | TypeScript (via slickit) |
-| Matrix | `Manifest` for component descriptions | Python (via slickit) |
-| mox.hud | `Manifest` for panel descriptors | TypeScript (via slickit) |
-| CIX | `Manifest` as component index | Python (via slickit) |
-
-Migration plans live in each project's `scratch/slick-migration.md`.
-
-## Versioning
-
-SemVer. Root `Cargo.toml` is the source of truth. Crust versions follow.
-
-When bumping: update `Cargo.toml`, `crusts/python/Cargo.toml`, `crusts/wasm/Cargo.toml`.
-
-## Releasing
-
-```bash
-git tag v<version>
-git push origin v<version>
-```
-
-Triggers `.github/workflows/release.yml` → test gate → publishes to crates.io, PyPI, npm.
-
-## Testing
-
-```bash
-cargo test --all-features    # 24 unit + 2 doc tests
-cargo clippy --all-features  # lint
-cargo doc --all-features     # docs at target/doc/slick/
-```
-
-## Guild Vocabulary
-
-| Guild Term | SLICK Equivalent |
-|------------|-----------------|
-| Boundary | Crust (PyO3/wasm-bindgen binding layer) |
-| Port | `TypedRegistry` (accepts any factory matching the type contract) |
-| Adapter | Factory closure registered via `.register()` |
-| Domain | `Kind` + `Manifest` (the component model) |
-| Valve | Not applicable (SLICK has no flow control) |
+- Commit when asked. Push, tag and publish only on an explicit yes, each time.
+- The plugin's evaluation cases are kept out of git (`plugin/evals*`). Never open, show or copy the held-out ones.
+- No secret values anywhere.

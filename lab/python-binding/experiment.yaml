@@ -1,17 +1,17 @@
 name: python-binding
-question: Is there a manifest that Python loses on its way through Rust, or text that breaks the reader?
+question: Is there a config that Python loses on its way through Rust, or text that breaks the reader?
 genre: fuzz
 subjects:
   binding:
     type: code
-    files: [../../crusts/python/src/lib.rs, ../../src/manifest.rs, tests/test_binding.py]
+    files: [../../crusts/python/src/lib.rs, ../../crusts/python/python/slickit/__init__.py, tests/test_binding.py]
 probes:
   - id: round-trip
     type: property
-    test: tests/test_binding.py::test_a_manifest_survives_json
+    test: tests/test_binding.py::test_a_component_is_built_from_the_config_as_written
     python: ../../.wheel/bin/python
   - id: refuses-cleanly
     type: property
-    test: tests/test_binding.py::test_bad_text_is_a_value_error
+    test: tests/test_binding.py::test_bad_text_is_a_failed_check
     python: ../../.wheel/bin/python
 primary: {metric: property_held}

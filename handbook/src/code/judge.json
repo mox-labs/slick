@@ -1,0 +1,11 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": { "name": "mock.v1.Shortest" },
+  "spec": {
+    "description": "Chooses the shortest of several texts.",
+    "commands": [
+      { "name": "choose", "config": "mock.v1.ShortestConfig", "provides": ["mock.v1.Text"] }
+    ]
+  }
+}

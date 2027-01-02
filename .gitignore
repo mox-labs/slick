@@ -1,4 +1,7 @@
-/target
+target/
+.lake/
+node_modules/
+.wheel/
 /dist
 *.whl
 *.egg-info
@@ -17,3 +20,9 @@ research/
 experiment.registration.json
 .pytest_cache/
 .hypothesis/
+
+# The kernel as built for Node, and the plugin's cases that stay on the machine that made them
+crusts/wasm/pkg/
+plugin/evals*/
+plugin/parked/
+.playwright-mcp/

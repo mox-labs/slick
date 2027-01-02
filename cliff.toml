@@ -1,0 +1,36 @@
+# CHANGELOG.md is written from the commits: `just changelog`.
+[changelog]
+header = """
+# Changelog
+
+Written from the commits by `just changelog`, and not edited by hand. Versions follow [SemVer](https://semver.org).
+"""
+body = """
+
+## {% if version %}[{{ version | trim_start_matches(pat="v") }}]{% if timestamp %} - {{ timestamp | date(format="%Y-%m-%d") }}{% endif %}{% else %}[unreleased]{% endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\\n") | first }}\
+{% if commit.breaking and commit.breaking_description != commit.message %}. **Breaking:** {{ commit.breaking_description }}{% endif %}\
+{% if commit.body and commit.group is containing("Added") %}
+
+{{ commit.body | trim | split(pat="\n\n") | first | indent(prefix="  ", first=true) }}
+{% endif %}\
+{% endfor %}
+{% endfor %}"""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+protect_breaking_commits = true
+commit_parsers = [
+    { message = "^feat", group = "<!-- 0 -->Added" },
+    { message = "^fix\\(ci\\)", skip = true },
+    { message = "^(fix|perf)", group = "<!-- 1 -->Fixed" },
+    { message = "^docs", group = "<!-- 2 -->Documentation" },
+    { message = ".*", skip = true },
+]
+tag_pattern = "v[0-9].*"
+sort_commits = "oldest"

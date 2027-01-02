@@ -1,0 +1,82 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Flow",
+  "metadata": {
+    "name": "example.v1.IssueDigest"
+  },
+  "spec": {
+    "description": "Snapshots a repository's issues, selects the open and the forgotten ones, and summarises them.",
+    "provides": [
+      "digest-written"
+    ],
+    "conditions": [
+      {
+        "name": "open-issues-selected",
+        "description": "The open issues have been selected from the snapshot."
+      },
+      {
+        "name": "stale-issues-selected",
+        "description": "The open issues not updated since October 2026 have been selected from the snapshot."
+      },
+      {
+        "name": "digest-written",
+        "description": "A summary of both selections has been written."
+      }
+    ],
+    "steps": [
+      {
+        "config": {
+          "name": "survey",
+          "typedConfig": {
+            "@type": "recon.v1.SurveyConfig",
+            "mission": "issues"
+          }
+        },
+        "description": "Snapshot the issues."
+      },
+      {
+        "config": {
+          "name": "open-issues",
+          "typedConfig": {
+            "@type": "recon.v1.QueryConfig",
+            "sql": "SELECT number, title FROM issues WHERE state = 'open' ORDER BY number"
+          }
+        },
+        "description": "Select the open issues.",
+        "provides": [
+          "open-issues-selected"
+        ]
+      },
+      {
+        "config": {
+          "name": "stale-issues",
+          "typedConfig": {
+            "@type": "recon.v1.QueryConfig",
+            "sql": "SELECT number, title FROM issues WHERE state = 'open' AND updated < '2026-10-01' ORDER BY number"
+          }
+        },
+        "description": "Select the open issues nobody has touched since October.",
+        "provides": [
+          "stale-issues-selected"
+        ]
+      },
+      {
+        "config": {
+          "name": "digest",
+          "typedConfig": {
+            "@type": "matrix.v1.ModelStepConfig",
+            "prompt": "Summarise these issues in five lines, most urgent first."
+          }
+        },
+        "description": "Summarise both selections.",
+        "requires": [
+          "open-issues-selected",
+          "stale-issues-selected"
+        ],
+        "provides": [
+          "digest-written"
+        ]
+      }
+    ]
+  }
+}

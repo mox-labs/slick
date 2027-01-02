@@ -1,0 +1,34 @@
+# A registry whose register() overwrites an existing key lets a later plugin replace a
+# built-in with no error. Flags assignment into a mapping inside a register method that
+# never checks the key first (by `in`, or by .get() before assigning). Rename the method
+# pattern if yours differs.
+rules:
+  - id: registry-last-wins-python
+    languages: [python]
+    severity: WARNING
+    message: >-
+      register() assigns into $MAP without refusing an existing key, so a duplicate
+      registration silently replaces the earlier one. Raise on a duplicate, or make
+      overriding an explicit, named act.
+    patterns:
+      - pattern-inside: |
+          def $REG(self, ...):
+              ...
+      - metavariable-regex:
+          metavariable: $REG
+          regex: ^(register|add|register_\w+)$
+      - pattern: $MAP[$KEY] = $VALUE
+      - pattern-not-inside: |
+          if $KEY in $MAP:
+              ...
+          ...
+      - pattern-not-inside: |
+          if $KEY not in $MAP:
+              ...
+      - pattern-not-inside: |
+          $EXISTING = $MAP.get($KEY, ...)
+          ...
+      - pattern-not-inside: |
+          if $MAP.get($KEY, ...) is not None:
+              ...
+          ...

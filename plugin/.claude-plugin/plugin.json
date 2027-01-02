@@ -1,0 +1,25 @@
+{
+  "name": "slick",
+  "version": "0.3.0-alpha.1",
+  "description": "The slick kit (alpha): design adaptable, composable, extensible components, extension points and typed configuration (aces), implement them in Rust (crafting-rust), write and check slick manifests and flows (composing-flows), and review existing components independently (component-reviewer), with a plan that is checked before and after building, and checks that report as files are read and changed.",
+  "author": {
+    "name": "Mox Labs",
+    "email": "mox.rnd@gmail.com"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "slick",
+    "components",
+    "aces",
+    "hexagonal",
+    "ports-and-adapters",
+    "api-design",
+    "rust",
+    "interop",
+    "extensions",
+    "plugin-architecture",
+    "typed-config",
+    "design-review",
+    "flows"
+  ]
+}

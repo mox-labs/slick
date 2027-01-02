@@ -1,0 +1,54 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.MadeUp"
+  },
+  "spec": {
+    "description": "Made-up tools for the story: an index, a scraper, a chart, a list of reviews.",
+    "commands": [
+      {
+        "name": "index",
+        "description": "Builds a search index over a snapshot.",
+        "config": "mock.v1.IndexConfig",
+        "requires": [
+          "recon.v1.SurveyDocument"
+        ],
+        "provides": [
+          "recon.v1.QueryRows",
+          "mock.v1.Chart"
+        ]
+      },
+      {
+        "name": "scrape",
+        "description": "Logs in to a website and reads it.",
+        "config": "mock.v1.ScrapeConfig",
+        "requires": [
+          "mock.v1.LoginToken"
+        ],
+        "provides": [
+          "recon.v1.QueryRows"
+        ]
+      },
+      {
+        "name": "chart",
+        "description": "Draws a picture of a snapshot.",
+        "config": "mock.v1.ChartConfig",
+        "requires": [
+          "recon.v1.SurveyDocument"
+        ],
+        "provides": [
+          "mock.v1.Chart"
+        ]
+      },
+      {
+        "name": "reviews",
+        "description": "Lists the reviews people are waiting for.",
+        "config": "mock.v1.ReviewsConfig",
+        "provides": [
+          "mock.v1.Reviews"
+        ]
+      }
+    ]
+  }
+}
