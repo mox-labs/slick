@@ -9,7 +9,7 @@ default:
     @just --list
 
 # Everything a pull request must pass.
-ci: rust bindings handbook supply-chain semver mutants experiments
+ci: rust generated formal bindings plugin handbook supply-chain semver mutants experiments
 
 # Format, lints, tests, docs, and the crate with each feature set a user can pick. The bindings are workspaces of their own.
 rust:
@@ -19,6 +19,20 @@ rust:
     cargo check --locked --no-default-features
     RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
     cargo package --locked --allow-dirty
+
+# The types in all three languages are what the protos generate, with nothing edited by hand.
+generated:
+    cd api && buf lint
+    cargo run --locked --manifest-path api/gen/Cargo.toml
+    cd crusts/wasm && bun install --frozen-lockfile && buf generate ../../api/proto
+    git diff --exit-code -- src/gen crusts/python/python/slickit/protos.binpb crusts/wasm/gen
+    test -z "$(git ls-files --others --exclude-standard -- src/gen crusts/wasm/gen)"
+
+# The proofs hold, and the kernel answers as the model does on generated flows and channels. A search, not a proof.
+formal:
+    cd formal && lake build && lake env lean Audit.lean
+    cmp formal/Cases/cases.jsonl tests/cases.jsonl
+    cargo test --locked --test construct --test channel -- --ignored
 
 # The wheel a user installs, tested away from the source tree; and the TypeScript binding on its own target.
 bindings: wheel
@@ -32,6 +46,13 @@ wheel:
     uvx {{maturin}} build --locked --release --manifest-path crusts/python/Cargo.toml --interpreter python3.12 --out .wheel/dist
     uv pip install --quiet --python .wheel/bin/python --find-links .wheel/dist --no-index --no-deps slickit
     uv pip install --quiet --python .wheel/bin/python "protobuf>=7.35"
+
+# The Claude Code plugin: its hooks, its own consistency, and its tools against the slick command built here.
+plugin:
+    uvx --python 3.12 pytest@9.0.2 -q plugin/scripts/tests
+    python3 -I plugin/scripts/check-plugin.py
+    cargo build --locked --features cli --bin slick
+    bun test ./plugin/mod/tests/slick-e2e.spec.ts
 
 # The documentation: its figures run the kernel, so it is built from this tree's own.
 handbook:
@@ -49,8 +70,9 @@ semver:
 
 # Seed small faults across the crate; each must fail a test. All of it, every time: limited to
 # the changed lines, a run that found nothing it could build would pass having tested nothing.
-mutants:
-    cargo mutants --package slickit --all-features -o target
+# It takes over an hour on one machine, so CI gives each of eight a part.
+mutants part="0/1":
+    cargo mutants --package slickit --all-features --shard {{part}} -o target
 
 # ix searches for an input that breaks the Python binding. Exit 17 is a counterexample, and fails.
 # The design is frozen here, per run: what is under test is the wheel just built.

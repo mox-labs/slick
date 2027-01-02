@@ -6,7 +6,7 @@
 		"dev": "vite --port 6330 --strictPort",
 		"build": "vite build",
 		"check": "svelte-check --tsconfig ./tsconfig.json",
-		"kernel": "cd ../crusts/wasm && wasm-pack build --target web --out-dir ../../handbook/kernel"
+		"kernel": "cd ../crusts/wasm && wasm-pack build --target nodejs --out-dir pkg && wasm-pack build --target web --out-dir ../../handbook/kernel"
 	},
 	"devDependencies": {
 		"@bufbuild/protobuf": "2.17.0",

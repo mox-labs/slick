@@ -32,7 +32,7 @@ cd crusts/wasm && buf generate ../../api/proto              # TypeScript
 ```
 
 A change to the check or to a run is compared with the formal model, on generated flows and channels. It needs
-[Lean](https://lean-lang.org), and CI does not run it:
+[Lean](https://lean-lang.org). `just formal` runs it once; for a longer search:
 
 ```bash
 (cd formal && lake build slick)
@@ -43,13 +43,16 @@ The plugin has its own tests: `plugin/README.md`, "Checking the plugin itself".
 
 ## What a pull request must pass
 
-`just ci` runs it, and CI runs the same recipes. It needs just, uv, bun, wasm-pack, cargo-deny, cargo-mutants,
+`just ci` runs it, and CI runs the same recipes. It needs just, uv, bun, buf, Lean, wasm-pack, cargo-deny, cargo-mutants,
 cargo-semver-checks and gitleaks, and the `wasm32-unknown-unknown` target.
 
 | Recipe | What it holds |
 |---|---|
 | `just rust` | format, lints, tests, docs, the crate without features, and the package as crates.io would build it |
+| `just generated` | the types in every language are what the protos generate |
+| `just formal` | the proofs hold, and the kernel answers as the Lean model does on generated flows and channels |
 | `just bindings` | the Python tests pass on the wheel installed alone, and the TypeScript tests on a fresh build |
+| `just plugin` | the plugin's hooks, its own consistency, and its tools against the `slick` command built here |
 | `just handbook` | the handbook's types are right and it builds on this kernel |
 | `just supply-chain` | no known vulnerability, unexpected license or source; no secret in history; no unsafe workflow |
 | `just semver` | no break in the public API since the published version, unless the version says so |

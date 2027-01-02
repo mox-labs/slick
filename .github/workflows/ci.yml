@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   check:
-    name: ${{ matrix.recipe }}
+    name: ${{ matrix.recipe }} ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -25,12 +25,23 @@ jobs:
       matrix:
         recipe:
           - rust
+          - generated
+          - formal
           - bindings
+          - plugin
           - handbook
           - supply-chain
           - semver
           - experiments
-          - mutants
+        include:
+          - { recipe: mutants, part: 0/8 }
+          - { recipe: mutants, part: 1/8 }
+          - { recipe: mutants, part: 2/8 }
+          - { recipe: mutants, part: 3/8 }
+          - { recipe: mutants, part: 4/8 }
+          - { recipe: mutants, part: 5/8 }
+          - { recipe: mutants, part: 6/8 }
+          - { recipe: mutants, part: 7/8 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,13 +53,16 @@ jobs:
         with:
           key: ${{ matrix.recipe }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - if: matrix.recipe == 'bindings' || matrix.recipe == 'handbook'
+      - if: contains(fromJSON('["generated", "bindings", "plugin", "handbook"]'), matrix.recipe)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - if: matrix.recipe == 'bindings' || matrix.recipe == 'handbook'
         run: cargo install wasm-pack --version 0.15.0 --locked
-      - run: just "$RECIPE"
+      - if: matrix.recipe == 'formal'
+        run: elan-init -y --no-modify-path --default-toolchain none && echo "$HOME/.elan/bin" >> "$GITHUB_PATH" # zizmor: ignore[github-env]
+      - run: just "$RECIPE" ${PART:+"$PART"}
         env:
           RECIPE: ${{ matrix.recipe }}
+          PART: ${{ matrix.part }}
 
   # The one check the branch rule names, so adding a recipe above needs no change to the rule.
   gate:

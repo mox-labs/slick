@@ -21,6 +21,10 @@ runs:
           fetch $t astral-sh/uv/releases/download/0.13.8/uv-x86_64-unknown-linux-gnu.tar.gz \
             5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91
         done
+        fetch buf bufbuild/buf/releases/download/v1.65.0/buf-Linux-x86_64.tar.gz \
+          15dfd76f882f6648aa3b9fcd23eaa149826cc9000a35bc89ced50ddca689e890
+        fetch elan-init leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz \
+          797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
         fetch gitleaks gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
           551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
         fetch cargo-deny EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl.tar.gz \
