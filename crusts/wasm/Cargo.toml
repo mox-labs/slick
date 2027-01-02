@@ -3,6 +3,7 @@ name = "slickit-crust-wasm"
 description = "SLICK TypeScript crust — wasm-bindgen bindings for slickit"
 version = "0.2.0"
 edition = "2021"
+publish = false # released to PyPI and npm, never crates.io
 license = "Apache-2.0"
 repository = "https://github.com/mox-labs/slick"
 authors = ["Yashodeep Vyas"]

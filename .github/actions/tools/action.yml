@@ -1,0 +1,32 @@
+name: tools
+description: The tools the justfile calls, each at a fixed version and checked against its checksum before it is unpacked.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      # zizmor's concern is a PATH built from someone else's input; this one is a fixed folder.
+      run: | # zizmor: ignore[github-env]
+        set -euo pipefail
+        bin="$HOME/.slick-tools"; mkdir -p "$bin" "$RUNNER_TEMP/dl"; cd "$RUNNER_TEMP/dl"
+        fetch() { # tool url sha256
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "$1.tar.gz" "https://github.com/$2"
+          echo "$3  $1.tar.gz" | sha256sum -c -
+          mkdir -p "$1" && tar -xzf "$1.tar.gz" -C "$1"
+          find "$1" -type f -name "$1" -exec install {} "$bin/" \;
+          test -x "$bin/$1"
+        }
+        fetch just casey/just/releases/download/1.58.0/just-1.58.0-x86_64-unknown-linux-musl.tar.gz \
+          4a5cc2f53e6f0f8c59092a6cc38291eb729d46a7dd95d3ae582008881b84931d
+        for t in uv uvx; do
+          fetch $t astral-sh/uv/releases/download/0.13.8/uv-x86_64-unknown-linux-gnu.tar.gz \
+            5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91
+        done
+        fetch gitleaks gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+          551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        fetch cargo-deny EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl.tar.gz \
+          9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f
+        fetch cargo-semver-checks obi1kenobi/cargo-semver-checks/releases/download/v0.52.0/cargo-semver-checks-x86_64-unknown-linux-gnu.tar.gz \
+          3240d156a489369b42e17dddced9cb4bb3e976dc4a84ab1d93e46e47115e0e4b
+        fetch cargo-mutants sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz \
+          dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e
+        echo "$bin" >> "$GITHUB_PATH"

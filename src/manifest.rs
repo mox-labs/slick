@@ -70,9 +70,10 @@ mod tests {
             source: "git+https://github.com/mox-labs/tools/recon".into(),
             requires: vec!["cix.v1.Target".into()],
             provides: vec!["cix.v1.ReconReport".into()],
-            relations: HashMap::from([
-                ("skills".into(), vec!["git+https://github.com/mox-labs/skills/recon".into()]),
-            ]),
+            relations: HashMap::from([(
+                "skills".into(),
+                vec!["git+https://github.com/mox-labs/skills/recon".into()],
+            )]),
         };
 
         let json = serde_json::to_string_pretty(&manifest).unwrap();
@@ -109,8 +110,14 @@ mod tests {
             provides: vec!["cix.v1.HttpResponse".into()],
             relations: HashMap::from([
                 ("skills".into(), vec!["./skills/http-patterns.md".into()]),
-                ("tested_with".into(), vec!["cix.flows.v1.ApiPipeline".into()]),
-                ("replaces".into(), vec!["cix.commands.v0.OldHttpClient".into()]),
+                (
+                    "tested_with".into(),
+                    vec!["cix.flows.v1.ApiPipeline".into()],
+                ),
+                (
+                    "replaces".into(),
+                    vec!["cix.commands.v0.OldHttpClient".into()],
+                ),
             ]),
         };
 
@@ -161,9 +168,10 @@ mod tests {
             source: "git+https://github.com/mox-labs/flows/secure-pipeline".into(),
             requires: vec!["cix.v1.Target".into(), "cix.v1.Credentials".into()],
             provides: vec!["cix.v1.SecureReport".into()],
-            relations: HashMap::from([
-                ("skills".into(), vec!["git+https://github.com/mox-labs/skills/security".into()]),
-            ]),
+            relations: HashMap::from([(
+                "skills".into(),
+                vec!["git+https://github.com/mox-labs/skills/security".into()],
+            )]),
         };
 
         assert_eq!(manifest.requires.len(), 2);

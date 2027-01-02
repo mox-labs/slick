@@ -52,8 +52,7 @@ impl<E: fmt::Display> fmt::Display for RegistryError<E> {
 impl<E: fmt::Debug + fmt::Display> std::error::Error for RegistryError<E> {}
 
 // Type-erased factory stored in the registry.
-type BoxedFactory<T, E> =
-    Box<dyn Fn(&serde_json::Value) -> Result<T, E> + Send + Sync>;
+type BoxedFactory<T, E> = Box<dyn Fn(&serde_json::Value) -> Result<T, E> + Send + Sync>;
 
 /// Mutable builder for [`TypedRegistry`]. Immutable after [`build()`](Self::build).
 pub struct TypedRegistryBuilder<T, E> {
@@ -129,17 +128,14 @@ pub struct TypedRegistry<T, E> {
 
 impl<T, E> TypedRegistry<T, E> {
     /// Instantiate a value from a type URL and config.
-    pub fn create(
-        &self,
-        type_url: &str,
-        value: &serde_json::Value,
-    ) -> Result<T, RegistryError<E>> {
-        let factory = self.factories.get(type_url).ok_or_else(|| {
-            RegistryError::UnknownTypeUrl {
-                type_url: type_url.to_owned(),
-                available: self.type_urls_owned(),
-            }
-        })?;
+    pub fn create(&self, type_url: &str, value: &serde_json::Value) -> Result<T, RegistryError<E>> {
+        let factory =
+            self.factories
+                .get(type_url)
+                .ok_or_else(|| RegistryError::UnknownTypeUrl {
+                    type_url: type_url.to_owned(),
+                    available: self.type_urls_owned(),
+                })?;
         factory(value).map_err(|source| RegistryError::Factory {
             type_url: type_url.to_owned(),
             source,
@@ -147,10 +143,7 @@ impl<T, E> TypedRegistry<T, E> {
     }
 
     /// Instantiate values from a list of typed struct entries.
-    pub fn create_all(
-        &self,
-        entries: &[TypedStruct],
-    ) -> Result<Vec<T>, RegistryError<E>> {
+    pub fn create_all(&self, entries: &[TypedStruct]) -> Result<Vec<T>, RegistryError<E>> {
         entries
             .iter()
             .map(|tc| self.create(&tc.type_url, &tc.value))
@@ -193,8 +186,7 @@ mod tests {
     }
 
     fn int_factory(value: &serde_json::Value) -> Result<String, String> {
-        let n: i64 =
-            serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+        let n: i64 = serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
         Ok(format!("int:{n}"))
     }
 
@@ -210,6 +202,7 @@ mod tests {
             .register("test.echo.v1", echo_factory)
             .build();
 
+        assert!(!registry.is_empty());
         assert_eq!(registry.len(), 1);
         assert_eq!(registry.type_urls(), vec!["test.echo.v1"]);
     }
@@ -222,10 +215,7 @@ mod tests {
             .build();
 
         assert_eq!(registry.len(), 2);
-        assert_eq!(
-            registry.type_urls(),
-            vec!["test.echo.v1", "test.int.v1"]
-        );
+        assert_eq!(registry.type_urls(), vec!["test.echo.v1", "test.int.v1"]);
     }
 
     #[test]
@@ -236,9 +226,7 @@ mod tests {
             .build();
 
         assert_eq!(registry.len(), 1);
-        let result = registry
-            .create("test.v1", &serde_json::json!(42))
-            .unwrap();
+        let result = registry.create("test.v1", &serde_json::json!(42)).unwrap();
         assert_eq!(result, "int:42");
     }
 
@@ -253,8 +241,8 @@ mod tests {
 
     #[test]
     fn contains_checks_registration() {
-        let builder = TypedRegistryBuilder::<String, String>::new()
-            .register("test.echo.v1", echo_factory);
+        let builder =
+            TypedRegistryBuilder::<String, String>::new().register("test.echo.v1", echo_factory);
 
         assert!(builder.contains("test.echo.v1"));
         assert!(!builder.contains("test.missing.v1"));
@@ -372,8 +360,7 @@ mod tests {
 
     #[test]
     fn typed_struct_deserializes() {
-        let json =
-            r#"{"type_url": "mox.geist.processors.v1.Test", "value": {"key": "value"}}"#;
+        let json = r#"{"type_url": "mox.geist.processors.v1.Test", "value": {"key": "value"}}"#;
         let tc: TypedStruct = serde_json::from_str(json).unwrap();
         assert_eq!(tc.type_url, "mox.geist.processors.v1.Test");
         assert_eq!(tc.value["key"], "value");
