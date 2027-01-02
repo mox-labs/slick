@@ -432,7 +432,6 @@ inside the session's working directory (symlinks included).
 - **The seam checks on real code, 2026-12-29.** gnx's capabilities, 476 files: 7 findings, six of them
   imports of other packages' private modules. slick's kernel, 45 files: 3, the last-wins registry in
   each of its languages, documented in the Rust one. matra, 163 files: 0.
-- **bodhi is parked (principal, 2026-10-27)**, with its relay: the agent, `relay-and-log.md` and the `inquiry` script are in `parked/bodhi/`, outside what Claude Code loads. `hardening-intent` runs its inquiry in session. Existing logs under the repository's `inquiry/` stay as records.
 - **Waiting on research** (scope: `scratch/research-wave-2026-10-26/`):
   - `crafting-components`' ontology area (area 0 of `review.md`);
   - its `types.md`.

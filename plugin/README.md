@@ -13,10 +13,7 @@ How the parts fit, and why: `ARCHITECTURE.md`.
 
 **Alpha.** Three skills: `aces` and `crafting-rust` (written), and
 `composing-flows` (thin: it loads the guide the `slick` binary prints). The validate-on-save
-hook is parked until an experiment decides whether it ships. `hardening-intent` left the
-plugin on 2026-11-19: it is a general inquiry skill, with little in it about components, and a
-catalog that carries its own intent skill would have two with the same trigger phrases
-(`ARCHITECTURE.md` §9).
+hook is parked until an experiment decides whether it ships.
 
 ## The idea
 
@@ -230,29 +227,19 @@ They live in `evals-holdout/`, outside git, on the maintainer's machine, and run
 table below names them so the results can be read; it does not give their prompts.
 
 Measured on 2026-10-12 with Sonnet, two runs per prompt, on `holdout2-*`: with descriptions
-alone, `aces` 11/16, `crafting-rust` 5/6, `hardening-intent` 4/8; with the session
-framing above, 16/16, 6/6 and 8/8; no skill loaded on any negative in either case. `route-*`
+alone, `aces` 11/16 and `crafting-rust` 5/6; with the session framing above, 16/16 and 6/6; no skill loaded on any negative in either case. `route-*`
 passed 22/22 on one run with the framing. Small samples: a direction, not a rate.
 
 Measured again on 2026-12-29 with Sonnet, one run each, after the `aces` description
 changed: the `route-aces-*` and `route-crafting-rust-*` cases passed 20 of 21, two of
-them new (`finding-ports`, `who-may-add`). The one that failed, `none-api-before-design`, expects the
-question to go to `hardening-intent`, which has left the plugin; on 2026-12-31 it became `api-before-design`
-and expects `aces`. The blind sets were not rerun.
+them new (`finding-ports`, `who-may-add`). The one that failed expected a skill that has since left the plugin. The blind sets were not rerun.
 
-The table below describes the first two sets. Its rows that expect `hardening-intent` are cases
-for a skill that left the plugin on 2026-11-19; they fail against this plugin until they move
-with it, and `composing-flows` has no case yet.
+The table below describes the first two sets. `composing-flows` has no case yet.
 
 | Case | Situation | Expected |
 |---|---|---|
 | `route-aces-finding-ports` | a new service: its pieces, and which conversations deserve an interface | `aces` |
 | `route-aces-who-may-add` | other teams want to contribute; which parts to open | `aces` |
-| `route-fuzzy-ask` | a one-line ask with no cue word | `hardening-intent` |
-| `route-api-before-design` | pinning down what slick's API should be before designing it | `hardening-intent` |
-| `route-understand-before-change` | understanding matra before changing it; the code is not present yet | `hardening-intent` |
-| `route-odd-retry-loop` | why an odd retry loop might exist, before deleting it | `hardening-intent` |
-| `holdout-hardening-intent-1` to `-5` | a vague feature ask, a "one-flag" ask, a system just inherited, a leftover to delete, a format decision others will build on | `hardening-intent` |
 | `route-crafting-rust-port-adapters`, `-published-surface`, `-pyo3-binding`, `-wasm-binding`; `holdout-crafting-rust-1` to `-4` | ports and adapters in a crate, a first publication, a Python binding, a wasm-bindgen binding, an error type, a settings loader | `crafting-rust` |
 | `route-crafting-rust-none-boundary`, `-none-rust-in-passing` | a language-neutral boundary question, once with Rust mentioned in passing | `crafting-rust` must not fire |
 | `route-crafting-rust-none-ts-adapter`, `-none-npm-semver` | a port and adapters in a TypeScript service; a semver question on an npm library | `crafting-rust` must not fire |
@@ -261,7 +248,6 @@ with it, and `composing-flows` has no case yet.
 | `route-aces-api-before-design` | settling what an API takes, returns and refuses, before code | `aces` |
 | `route-aces-none-ci-failure` | a test that fails only in CI | `aces` must not fire |
 | `route-none-unrelated`, `holdout-none-1` to `-4` | unrelated questions and fully specified small tasks | no kit skill |
-| `route-none-specified-task` | a fully specified small Python function | `hardening-intent` must not fire |
 
 ## Provenance
 
