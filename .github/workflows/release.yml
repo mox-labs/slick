@@ -1,197 +1,217 @@
-name: Release slickit
+name: release
+
+# A tag `v<version>` on main builds every artifact, signs where it came from, and publishes those same files.
+# Started by hand, it builds and checks everything, and signs and publishes nothing.
+#
+# The signature is SLSA build provenance (Build Level 2): which commit and which run made a file. Anyone can check one:
+#   gh attestation verify slickit-<version>.crate --repo mox-labs/slick
+#
+# A person says yes before anything is published, since neither registry lets a version be taken back: each has a GitHub
+# environment (`crates-io`, `pypi`) with a required reviewer, and a tag is refused while either has none.
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
-    inputs:
-      dry-run:
-        description: "Dry run (run every gate, publish nothing). Uncheck to publish a release tag."
-        type: boolean
-        default: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  # ── Decide whether this run publishes ─────────────────────────────
-  # Publishes only for a tag push (or a dispatch with dry-run unchecked) whose
-  # ref is not a prerelease: a ref containing -alpha, -beta or -rc runs every
-  # gate and publishes nothing. The ref reaches the script through env, never
-  # through an expression in the script text.
-  plan:
-    name: Plan
+  verify:
     runs-on: ubuntu-latest
-    outputs:
-      publish: ${{ steps.plan.outputs.publish }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - id: plan
+      - name: The tag is this version, on main, with a changelog and a green gate
+        if: github.ref_type == 'tag'
         env:
-          EVENT: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
-          REF_TYPE: ${{ github.ref_type }}
-          DRY_RUN: ${{ inputs.dry-run }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          # The version is Cargo.toml's (the crusts follow it); the tag must be
-          # exactly v<version>, and prerelease is decided from the version, not
-          # from how the tag is spelled.
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
-          ref=$(printf '%s' "$REF_NAME" | tr '[:upper:]' '[:lower:]')
-          publish=true
-          if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "v$version" ]; then
-            echo "tag $REF_NAME is not v$version (Cargo.toml): refusing to go on"
-            exit 1
-          fi
-          case "$version" in
-            *-*) publish=false ;;
-          esac
-          case "$ref" in
-            *-alpha*|*-beta*|*-rc*|*alpha*|*beta*|*rc[0-9]*) publish=false ;;
-          esac
-          if [ "$REF_TYPE" != "tag" ]; then publish=false; fi
-          if [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY_RUN" != "false" ]; then publish=false; fi
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
-          echo "ref $REF_NAME ($REF_TYPE), version $version, event $EVENT: publish=$publish"
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          [ "$TAG" = "v$version" ] || { echo "::error::$TAG is not v$version, the version in Cargo.toml"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+          grep -qF "## [$version]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no $version: just changelog"; exit 1; }
+          green=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=gate" --jq '[.check_runs[] | select(.conclusion == "success")] | length')
+          [ "$green" -gt 0 ] || { echo "::error::ci's gate has not passed on $GITHUB_SHA"; exit 1; }
+          for registry in crates-io pypi; do
+            asks=$(gh api "repos/$GITHUB_REPOSITORY/environments/$registry" --jq '[.protection_rules[] | select(.type == "required_reviewers")] | length') || asks=0
+            [ "$asks" = 1 ] || { echo "::error::the environment $registry has no required reviewer"; exit 1; }
+          done
 
-  # ── Test before publishing ────────────────────────────────────────
-  test:
-    name: Test
+  crate:
+    needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Install Rust
-        run: rustup toolchain install 1.98.1 --profile minimal --component clippy && rustup default 1.98.1
-
-      - name: Run tests
-        run: cargo test --all-features
-
-      - name: Clippy
-        run: cargo clippy --all-features -- -D warnings
-
-  # ── Publish to crates.io ──────────────────────────────────────────
-  crates:
-    name: Publish to crates.io
-    needs: [test, plan]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install 1.98.1 --profile minimal && rustup default 1.98.1
+      - run: cargo package --locked --all-features
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          persist-credentials: false
+          name: crate
+          path: target/package/*.crate
+          if-no-files-found: error
 
-      - name: Install Rust
-        run: rustup toolchain install 1.98.1 --profile minimal --component clippy && rustup default 1.98.1
-
-      - name: Publish slickit
-        if: ${{ needs.plan.outputs.publish == 'true' }}
-        # Trusted publishing needs setting up on crates.io first; until then, the token.
-        run: cargo publish --all-features # zizmor: ignore[use-trusted-publishing]
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-
-      - name: Dry run
-        if: ${{ needs.plan.outputs.publish != 'true' }}
-        run: cargo publish --all-features --dry-run
-
-  # ── Build Python wheels for each platform ─────────────────────────
-  build:
-    name: Build wheels (${{ matrix.target }})
-    needs: [test]
+  wheel:
+    name: wheel ${{ matrix.target }}
+    needs: verify
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
-      fail-fast: false
       matrix:
         include:
-          # macOS
-          - os: macos-latest
-            target: aarch64-apple-darwin
-          - os: macos-latest
-            target: x86_64-apple-darwin
-          # Linux
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-          - os: ubuntu-latest
-            target: aarch64-unknown-linux-gnu
-          # Windows
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-latest, target: aarch64-unknown-linux-gnu }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Setup Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
-
-      - name: Build wheel
-        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           target: ${{ matrix.target }}
-          args: --release --out dist -i python3.12
+          args: --release --locked --out dist -i python3.12
           manylinux: auto
           working-directory: crusts/python
-
-      - name: Upload wheel
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wheel-${{ matrix.target }}
+          name: python-${{ matrix.target }}
           path: crusts/python/dist/*.whl
+          if-no-files-found: error
 
-  # ── Build sdist ───────────────────────────────────────────────────
   sdist:
-    name: Build sdist
-    needs: [test]
+    needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Build sdist
-        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           command: sdist
           args: --out dist
           working-directory: crusts/python
-
-      - name: Upload sdist
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sdist
+          name: python-sdist
           path: crusts/python/dist/*.tar.gz
+          if-no-files-found: error
 
-  # ── Publish to PyPI ───────────────────────────────────────────────
-  pypi:
-    name: Publish to PyPI
-    needs: [build, sdist, plan]
+  # Before anything is published, and over the very files that will be.
+  attest:
+    needs: [crate, wheel, sdist]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      id-token: write  # trusted publisher OIDC
-
+      contents: read
+      id-token: write
+      attestations: write
     steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
-
-      - name: List artifacts
-        run: ls -la dist/
-
-      - name: Publish to PyPI
-        if: ${{ needs.plan.outputs.publish == 'true' }}
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+      - name: One crate, five wheels and one source distribution, and nothing else
+        run: |
+          set -euo pipefail
+          ls -l dist
+          test "$(find dist -name '*.crate' | wc -l)" -eq 1
+          test "$(find dist -name '*.whl' | wc -l)" -eq 5
+          test "$(find dist -name '*.tar.gz' | wc -l)" -eq 1
+          test "$(find dist -type f | wc -l)" -eq 7
+      - if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          packages-dir: dist/
+          subject-path: dist/*
 
-      - name: Dry run
-        if: ${{ needs.plan.outputs.publish != 'true' }}
-        run: echo "Not publishing (prerelease version, branch, or dry run)"
+  crates-io:
+    if: github.ref_type == 'tag'
+    needs: attest
+    environment: crates-io
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.98.1 --profile minimal && rustup default 1.98.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: crate
+          path: ${{ runner.temp }}/signed
+      - name: The crate cargo makes here is the one that was signed
+        run: |
+          set -euo pipefail
+          cargo package --locked --all-features
+          cmp target/package/*.crate "$RUNNER_TEMP"/signed/*.crate
+      # Trusted publishing needs setting up on crates.io first; until then, the token.
+      - run: cargo publish --locked --all-features # zizmor: ignore[use-trusted-publishing]
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  pypi:
+    if: github.ref_type == 'tag'
+    needs: attest
+    environment: pypi
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write # trusted publishing, and PyPI's own attestations
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: python-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
+          attestations: true
+          skip-existing: true # so that a second try of one registry does not fail on the other
+
+  github:
+    if: github.ref_type == 'tag'
+    needs: [crates-io, pypi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          awk -v v="## [${TAG#v}]" 'index($0, v) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md > notes.md
+          test -s notes.md
+          pre=(); case "$TAG" in *-*) pre=(--prerelease) ;; esac
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag "${pre[@]}" dist/*

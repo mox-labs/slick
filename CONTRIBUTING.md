@@ -64,8 +64,11 @@ not proof that there is none; the report says how much a clean search shows.
 
 ## Releasing
 
-The version in the root `Cargo.toml` is the source of truth, and the bindings' follow it. A tag `v<version>`
-starts the release workflow, which publishes nothing for a version with `-alpha`, `-beta` or `-rc` in it. The handbook
-goes on GitHub Pages only when the `site` workflow is started by hand.
+The version in the root `Cargo.toml` is the source of truth, and the bindings' follow it. `just changelog` writes
+`CHANGELOG.md` from the commits, so a commit's first line is what a reader of the release sees. A tag `v<version>` on
+main, alphas included, starts the release workflow: it builds the crate and the Python wheels, signs where they came from
+(SLSA build provenance), and, once a reviewer approves, publishes them to crates.io and PyPI. It refuses a commit whose
+`gate` has not passed. The
+handbook goes on GitHub Pages only when the `site` workflow is started by hand.
 
 By contributing, you agree that your contributions will be licensed under Apache-2.0.

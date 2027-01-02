@@ -54,6 +54,10 @@ plugin:
     cargo build --locked --features cli --bin slick
     bun test ./plugin/mod/tests/slick-e2e.spec.ts
 
+# CHANGELOG.md, from the commits since the first release. Run it before tagging; the release refuses a version it lacks.
+changelog:
+    uvx git-cliff@2.14.2 --tag "v$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)" -o CHANGELOG.md
+
 # The documentation: its figures run the kernel, so it is built from this tree's own.
 handbook:
     cd handbook && bun install --frozen-lockfile && bun run kernel && bun run check && bun run build
@@ -70,9 +74,10 @@ semver:
 
 # Seed small faults across the crate; each must fail a test. All of it, every time: limited to
 # the changed lines, a run that found nothing it could build would pass having tested nothing.
-# It takes over an hour on one machine, so CI gives each of eight a part.
+# CI gives each of eight machines a part. Exit 3 is a fault that made a test hang, which is caught; a missed one is in the list.
 mutants part="0/1":
-    cargo mutants --package slickit --all-features --shard {{part}} -o target
+    cargo mutants --package slickit --all-features --shard {{part}} -o target || test $? -eq 3
+    test ! -s target/mutants.out/missed.txt
 
 # ix searches for an input that breaks the Python binding. Exit 17 is a counterexample, and fails.
 # The design is frozen here, per run: what is under test is the wheel just built.
