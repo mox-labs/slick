@@ -1,18 +1,26 @@
 [package]
 name = "slickit-crust-python"
-description = "SLICK Python crust — PyO3 bindings for slickit"
-version = "0.2.0"
+description = "slickit for Python: the kernel behind PyO3"
+version = "0.4.0-alpha.1"
 edition = "2021"
-publish = false # released to PyPI and npm, never crates.io
+# A build input for the `slickit` wheel, never a crate of its own.
+publish = false
 license = "Apache-2.0"
 repository = "https://github.com/mox-labs/slick"
-authors = ["Yashodeep Vyas"]
 
 [lib]
 name = "slickit_py"
 crate-type = ["cdylib"]
 
 [dependencies]
-pyo3 = { version = "0.29", features = ["extension-module"] }
-slickit = { path = "../..", features = ["manifest"] }
+# `extension-module` is not listed here: maturin turns it on when it builds the wheel
+# (pyproject `[tool.maturin] features`), and with it on a bare `cargo build` fails to link on
+# macOS. `abi3-py311` is listed: one wheel for each platform then installs on every CPython from
+# 3.11, which is what pyproject's `requires-python` promises. Exact pin: pyo3's ABI has to match
+# the maturin that builds it.
+pyo3 = { version = "=0.29.3", features = ["abi3-py311"] }
+serde = "1"
 serde_json = "1"
+slickit = { path = "../.." }
+
+[workspace]

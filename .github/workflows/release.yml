@@ -6,14 +6,56 @@ on:
   workflow_dispatch:
     inputs:
       dry-run:
-        description: "Dry run (skip actual publish)"
+        description: "Dry run (run every gate, publish nothing). Uncheck to publish a release tag."
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
 
 jobs:
+  # ── Decide whether this run publishes ─────────────────────────────
+  # Publishes only for a tag push (or a dispatch with dry-run unchecked) whose
+  # ref is not a prerelease: a ref containing -alpha, -beta or -rc runs every
+  # gate and publishes nothing. The ref reaches the script through env, never
+  # through an expression in the script text.
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          # The version is Cargo.toml's (the crusts follow it); the tag must be
+          # exactly v<version>, and prerelease is decided from the version, not
+          # from how the tag is spelled.
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          ref=$(printf '%s' "$REF_NAME" | tr '[:upper:]' '[:lower:]')
+          publish=true
+          if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "v$version" ]; then
+            echo "tag $REF_NAME is not v$version (Cargo.toml): refusing to go on"
+            exit 1
+          fi
+          case "$version" in
+            *-*) publish=false ;;
+          esac
+          case "$ref" in
+            *-alpha*|*-beta*|*-rc*|*alpha*|*beta*|*rc[0-9]*) publish=false ;;
+          esac
+          if [ "$REF_TYPE" != "tag" ]; then publish=false; fi
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY_RUN" != "false" ]; then publish=false; fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "ref $REF_NAME ($REF_TYPE), version $version, event $EVENT: publish=$publish"
+
   # ── Test before publishing ────────────────────────────────────────
   test:
     name: Test
@@ -35,7 +77,7 @@ jobs:
   # ── Publish to crates.io ──────────────────────────────────────────
   crates:
     name: Publish to crates.io
-    needs: [test]
+    needs: [test, plan]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,14 +88,14 @@ jobs:
         run: rustup toolchain install 1.98.1 --profile minimal --component clippy && rustup default 1.98.1
 
       - name: Publish slickit
-        if: ${{ !inputs.dry-run }}
+        if: ${{ needs.plan.outputs.publish == 'true' }}
         # Trusted publishing needs setting up on crates.io first; until then, the token.
         run: cargo publish --all-features # zizmor: ignore[use-trusted-publishing]
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
       - name: Dry run
-        if: ${{ inputs.dry-run }}
+        if: ${{ needs.plan.outputs.publish != 'true' }}
         run: cargo publish --all-features --dry-run
 
   # ── Build Python wheels for each platform ─────────────────────────
@@ -129,7 +171,7 @@ jobs:
   # ── Publish to PyPI ───────────────────────────────────────────────
   pypi:
     name: Publish to PyPI
-    needs: [build, sdist]
+    needs: [build, sdist, plan]
     runs-on: ubuntu-latest
     permissions:
       id-token: write  # trusted publisher OIDC
@@ -145,11 +187,11 @@ jobs:
         run: ls -la dist/
 
       - name: Publish to PyPI
-        if: ${{ !inputs.dry-run }}
+        if: ${{ needs.plan.outputs.publish == 'true' }}
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           packages-dir: dist/
 
       - name: Dry run
-        if: ${{ inputs.dry-run }}
-        run: echo "Dry run — skipping PyPI publish"
+        if: ${{ needs.plan.outputs.publish != 'true' }}
+        run: echo "Not publishing (prerelease version, branch, or dry run)"

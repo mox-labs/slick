@@ -1,0 +1,9 @@
+catalog:
+  - name: data
+    type: local
+    url: data
+collectors:
+  - name: issues
+    type: cli
+    source: data
+    run: cat issues.jsonl

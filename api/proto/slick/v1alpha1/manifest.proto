@@ -1,0 +1,131 @@
+syntax = "proto3";
+
+// What is written: manifests (a flow is one), the use of a component in a flow, and the index
+// of conditions. The rules are in RFC-0003 (composition) and RFC-0004 (coordination).
+//
+// Names. A type URL is written as a full protobuf name (`recon.v1.QueryConfig`). Inside a config
+// or a frame's value it takes the form protobuf's `Any` asks for, a prefix, a `/` and then that
+// name (`type.googleapis.com/recon.v1.QueryConfig`). Two type URLs are the same when the text
+// after the last `/` is the same.
+//
+// Text. A document is written in JSON with lowerCamelCase field names (`apiVersion`,
+// `typedConfig`), and a field slick does not know is refused: a misspelt `requires` must not
+// pass as an absent one.
+//
+// Configs. A host gives slick each component's manifest when it starts, and keeps, in its own
+// language, a table from each command's config type URL to what builds the component from a
+// config. A step's config is written as its own message: `@type` and its fields. slick also reads one
+// wrapped in xDS's `TypedStruct`, which is for a reader that refuses a message it does not hold. Either
+// way slick reads the type URL to pick the command. Before a run the host hands each step's config to
+// what it registered, so a config the component refuses fails before anything runs.
+package slick.v1alpha1;
+
+import "google/protobuf/any.proto";
+import "xds/core/v3/extension.proto";
+
+// Describes one component, once: one manifest for each component, whatever it can be asked to
+// do. It is written in the KRM envelope (`apiVersion`, `kind`, `metadata`, `spec`), and it is one
+// type for every component. What a person or a model writes is this message in protobuf's JSON form.
+message Manifest {
+  // `slick/v1alpha1`.
+  string api_version = 1;
+  // `Capability`, `Agent` or `Flow`.
+  string kind = 2;
+  Metadata metadata = 3;
+  Spec spec = 4;
+}
+
+message Metadata {
+  // The component's name, a full name in the package it comes from (`recon.v1.Recon`).
+  string name = 1;
+}
+
+message Spec {
+  string description = 1;
+  // `Capability` and `Agent`: what the component can be asked to do, each command described.
+  repeated Command commands = 2;
+  // `Flow`: the type URL of the config a step that uses it is written with.
+  string config = 3;
+  // `Flow`: what it starts from: its context conditions, and the type URLs of data its commands
+  // read that no step writes.
+  repeated string requires = 4;
+  // `Flow`: what it is meant to end with, its outcomes: conditions, or the type URLs of data
+  // its steps write.
+  repeated string provides = 5;
+  // `Flow`: the index of its conditions.
+  repeated Condition conditions = 6;
+  // `Flow`: the flow itself, its steps run in the order written.
+  repeated SemanticExtensionConfig steps = 7;
+}
+
+// One thing a component can be asked to do, described the way an API spec describes an
+// operation: what it is configured with, the data it needs and the data it gives.
+message Command {
+  string name = 1;
+  string description = 2;
+  // The type URL of the config a use of this command is written with. A step picks the command
+  // by it. The config message is the component's to define, not slick's.
+  string config = 3;
+  // Type URLs: the data it reads, written by earlier steps.
+  repeated string requires = 4;
+  // Type URLs: the data it writes.
+  repeated string provides = 5;
+}
+
+// One entry of a flow's index of conditions: where a condition's meaning is kept. A step can
+// achieve only a condition that has an entry.
+message Condition {
+  // The name the flow's `requires` and `provides`, and its steps', use.
+  string name = 1;
+  string description = 2;
+}
+
+// One use of a command in a flow, a step: xDS's typed extension config (a name and a config), a
+// description of this use, and the conditions of the flow this use waits for and achieves.
+message SemanticExtensionConfig {
+  // `name` is the step's name, unique within its flow at every depth. The type URL inside
+  // `typed_config` is the `config` of exactly one command, flow or combinator; the value
+  // configures this use. slick checks the value of its own combinators only: any other is the
+  // component's or the host's.
+  xds.core.v3.TypedExtensionConfig config = 1;
+  string description = 2;
+  // What this use waits for, besides the data its command requires: conditions of the flow, or
+  // the type URL of data it should wait for. It is handed every frame of each.
+  repeated string requires = 3;
+  // Conditions this use achieves, besides the data its command provides. Each has an entry in
+  // the flow's index.
+  repeated string provides = 4;
+}
+
+// The config of the combinator `slick.v1alpha1.Parallel`: each branch starts from the board the
+// Parallel was reached with.
+message Parallel {
+  message Branch {
+    repeated SemanticExtensionConfig steps = 1;
+  }
+  repeated Branch branches = 1;
+}
+
+// The config of the combinator `slick.v1alpha1.Loop`: the steps, `rounds` times. Each round sees what
+// the rounds before it added.
+message Loop {
+  // At least 1.
+  uint32 rounds = 1;
+  repeated SemanticExtensionConfig steps = 2;
+}
+
+// The config of the combinator `slick.v1alpha1.Integrate`: a step that brings constructs together. It
+// requires and provides as any step does. What it is handed is kept apart as it was made, so it can
+// tell one round, branch or flow from another.
+message Integrate {
+  // What does the bringing together: the config of any command, or `slick.v1alpha1.Last` or
+  // `slick.v1alpha1.All`, which slick does itself. Without one it is `Last`.
+  google.protobuf.Any with = 1;
+}
+
+// What was made last of the one name the step requires: of a `Loop`, by the last round that made any;
+// of a `Parallel`, by each branch, since no branch is the last.
+message Last {}
+
+// Every frame of the one name the step requires.
+message All {}

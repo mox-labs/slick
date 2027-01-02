@@ -1,23 +1,84 @@
 [package]
 name = "slickit"
-description = "Semantic, LLM-Interpretable Component Kit — typed component system"
-version = "0.2.0"
+description = "Semantic, LLM-Interpretable Component Kit: compose components into flows, check a flow before it runs, and step a run (alpha)"
+version = "0.4.0-alpha.1"
 edition = "2021"
+rust-version = "1.85"
 license = "Apache-2.0"
+readme = "README.md"
 repository = "https://github.com/mox-labs/slick"
-authors = ["Yashodeep Vyas"]
+authors = ["yzavyas"]
+# The tests are listed here by name.
+autotests = false
+
+# The published set is an allowlist, not the working tree. Every pattern is root-anchored with a
+# leading `/` (a bare `README.md` would match at any depth).
+include = [
+    "/src/**",
+    "/tests/**",
+    "/examples/**",
+    "/api/buf.yaml",
+    "/api/proto/**",
+    "/Cargo.toml",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+]
 
 [lib]
 name = "slick"
 
+# The command line tool, behind a feature so that the kernel and the bindings never build a YAML reader:
+#   cargo run --features cli -- check FLOW --catalog DIR
+[[bin]]
+name = "slick"
+path = "src/bin/slick.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli"
+path = "tests/cli.rs"
+required-features = ["cli"]
+
 [features]
-default = []
-manifest = []
+cli = ["dep:serde_yaml_ng"]
+
+[[test]]
+name = "protocol"
+path = "tests/protocol.rs"
+
+[[test]]
+name = "rfc"
+path = "tests/rfc.rs"
+
+[[test]]
+name = "order"
+path = "tests/order.rs"
+
+[[test]]
+name = "construct"
+path = "tests/construct.rs"
+
+[[test]]
+name = "channel"
+path = "tests/channel.rs"
+
+[[test]]
+name = "cases"
+path = "tests/cases.rs"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# `preserve_order` keeps a document's order through the reader, so a config's fields reach a
+# host as they were written.
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+# What the generated types in `src/gen` are written against. `api/gen` writes them from the
+# protos; building the kernel takes neither buf nor a generator.
+prost = "0.13"
+pbjson = "0.7"
+serde_yaml_ng = { version = "0.10", optional = true }
 
+# The bindings in `crusts/` are workspaces of their own.
 [workspace]
-members = [".", "crusts/python", "crusts/wasm"]
-default-members = ["."]
+members = ["."]
+exclude = ["crusts/python", "crusts/wasm", "api/gen"]

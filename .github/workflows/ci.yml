@@ -26,6 +26,7 @@ jobs:
         recipe:
           - rust
           - bindings
+          - handbook
           - supply-chain
           - semver
           - experiments
@@ -41,6 +42,10 @@ jobs:
         with:
           key: ${{ matrix.recipe }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: matrix.recipe == 'bindings' || matrix.recipe == 'handbook'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - if: matrix.recipe == 'bindings' || matrix.recipe == 'handbook'
+        run: cargo install wasm-pack --version 0.15.0 --locked
       - run: just "$RECIPE"
         env:
           RECIPE: ${{ matrix.recipe }}

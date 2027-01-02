@@ -9,32 +9,37 @@ default:
     @just --list
 
 # Everything a pull request must pass.
-ci: rust bindings supply-chain semver mutants experiments
+ci: rust bindings handbook supply-chain semver mutants experiments
 
-# Format, lints, tests, docs, and the crate with each feature set a user can pick.
+# Format, lints, tests, docs, and the crate with each feature set a user can pick. The bindings are workspaces of their own.
 rust:
-    cargo fmt --all --check
-    cargo clippy --locked --workspace --all-features --all-targets -- -D warnings
-    cargo test --locked --workspace --all-features
+    for m in Cargo.toml crusts/python/Cargo.toml crusts/wasm/Cargo.toml api/gen/Cargo.toml; do cargo fmt --all --check --manifest-path $m; done
+    for m in Cargo.toml crusts/python/Cargo.toml crusts/wasm/Cargo.toml; do cargo clippy --locked --all-features --all-targets --manifest-path $m -- -D warnings; done
+    cargo test --locked --all-features
     cargo check --locked --no-default-features
     RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
     cargo package --locked --allow-dirty
 
-# The wheel a user installs, imported away from the source tree; and the wasm crate on its own target.
+# The wheel a user installs, tested away from the source tree; and the TypeScript binding on its own target.
 bindings: wheel
-    .wheel/bin/python -I -c "import slickit; [getattr(slickit, n) for n in slickit.__all__]; print('imports:', slickit.__all__)"
-    cargo check --locked --target wasm32-unknown-unknown -p slickit-crust-wasm
+    .wheel/bin/python -I -m unittest discover crusts/python/tests
+    cd crusts/wasm && bun install --frozen-lockfile && wasm-pack build --target nodejs --out-dir pkg && bun test
 
 # Build the wheel and install it alone into .wheel, emptied first. Not under target/: CI caches
 # that, and a wheel left from an earlier run must never be the one tested.
 wheel:
     uv venv --quiet --clear --python 3.12 .wheel
     uvx {{maturin}} build --locked --release --manifest-path crusts/python/Cargo.toml --interpreter python3.12 --out .wheel/dist
-    uv pip install --quiet --python .wheel/bin/python --no-index --find-links .wheel/dist slickit
+    uv pip install --quiet --python .wheel/bin/python --find-links .wheel/dist --no-index --no-deps slickit
+    uv pip install --quiet --python .wheel/bin/python "protobuf>=7.35"
+
+# The documentation: its figures run the kernel, so it is built from this tree's own.
+handbook:
+    cd handbook && bun install --frozen-lockfile && bun run kernel && bun run check && bun run build
 
 # Known vulnerabilities, licenses and sources (deny.toml); secrets in this branch's whole history; the workflows.
 supply-chain:
-    cargo deny --locked --workspace --all-features check
+    for m in Cargo.toml crusts/python/Cargo.toml crusts/wasm/Cargo.toml; do cargo deny --locked --all-features --manifest-path $m --config "$PWD/deny.toml" check; done
     gitleaks detect --no-banner --redact --log-opts=HEAD
     uvx zizmor@1.31.1 .github
 

@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+// What slick hands a host, and what a run leaves behind. slick runs nothing: a host asks which
+// steps are due, runs them however it likes, and answers. The calls (`start`, `next`,
+// `complete`, `choose`, `retry`, `skip`, `result`) are functions of slick's library; this file
+// holds the messages that cross them. Each may gain fields: a host ignores a field it does
+// not know.
+package slick.v1alpha1;
+
+import "slick/v1alpha1/construct.proto";
+import "slick/v1alpha1/manifest.proto";
+
+// One attempt at a step that is due, handed to a host by `next`.
+message Due {
+  // Where the step stands in the run, a path joined by `/`: each step around it that uses a
+  // flow, outermost first, and then the step. `refine/write` is `write` inside the flow used by
+  // step `refine`. In a `Loop`, `#r` and the round follow the name: `write#r2`. A step's name has no
+  // `/` or `#`. A host hands the id back and reads nothing
+  // from it.
+  string id = 1;
+  // From 1. `complete`, `choose`, `retry` and `skip` name it, so an attempt the host gave up on cannot
+  // answer later.
+  uint32 attempt = 2;
+  // The step as the flow wrote it. For an `Integrate` that a command does, its config is that command's,
+  // what the flow wrote under `with`. The type URL of its config picks what the host runs: the
+  // host's registry is filled under that type URL.
+  SemanticExtensionConfig step = 3;
+  // The step's inputs: every frame of every name it requires, in the order they were added. An item, one
+  // value that was made, that is there more than once under a name is handed over once, where it came
+  // last. `choose` names these by their places. It sees nothing else of the board.
+  repeated Frame frames = 4;
+  // For a step that integrates, and no other: the frames of those names, kept apart as they were made,
+  // with each time an item was chosen, and the steps that added nothing.
+  Construct construct = 5;
+}
+
+// The result of a run of a flow.
+message RunResult {
+  // The flow that was run, by name.
+  string flow = 1;
+  // The board when the result is read, the frames the flow was given first.
+  Construct construct = 2;
+  // Of the names the flow provides: those the run made a frame of, and those it did not. What
+  // the flow was given does not count. A run that ended is not thereby a run that worked.
+  repeated string established = 3;
+  repeated string not_established = 4;
+  // Why something may be missing: the steps the host skipped, and the ids of the steps and flows used
+  // as steps that were passed over because a name they require had no frame.
+  repeated Skipped skipped = 5;
+  repeated string passed_over = 6;
+}
+
+// Why a call was refused. A refused call changes nothing in the run. A host matches on `code`
+// and never on `message`.
+message Refusal {
+  // An open set. Of `start`: `missing-input`, `unexpected-input`. Of `complete`, `choose`, `retry` and
+  // `skip`: `not-handed-out`, `wrong-attempt`. Of `complete` alone: `not-provided`. Of `choose`
+  // alone: `not-handed`. Of both: `nothing-added`. Of `skip` alone: `unknown-reason`. Of
+  // a channel: `author-is-a-flow`, `no-such-entry`, `not-its-work`, `already-started`, `no-run`.
+  string code = 1;
+  // The id of the step it is about. Empty when it is about no step.
+  string id = 2;
+  // The names it is about, mostly of frames. May be empty.
+  repeated string names = 3;
+  // What was refused and why, for a person or a model.
+  string message = 4;
+}

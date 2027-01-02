@@ -1,0 +1,165 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Flow",
+  "metadata": {
+    "name": "guild.v1.ArchitectureReview"
+  },
+  "spec": {
+    "description": "Gets independent verdicts from the dijkstra, vector and lamport reviewers, tallies them, deliberates and has Lotfi score a dispute, asks the panel for a dismissed concern when all approve, and closes with Ixian's validation criteria.",
+    "requires": [
+      "question-given"
+    ],
+    "provides": [
+      "guild.v1.Consensus",
+      "guild.v1.Blocking",
+      "guild.v1.Deliberation",
+      "lotfi-assessed",
+      "guild.v1.ChallengeAnswers",
+      "validation-criteria"
+    ],
+    "conditions": [
+      {
+        "name": "question-given",
+        "description": "The question for the architecture review has been given."
+      },
+      {
+        "name": "lotfi-assessed",
+        "description": "Lotfi has scored the dispute fuzzily, from the deliberation."
+      },
+      {
+        "name": "validation-criteria",
+        "description": "Ixian has written validation criteria for the review's outcome."
+      }
+    ],
+    "steps": [
+      {
+        "config": {
+          "name": "reviewers",
+          "typedConfig": {
+            "@type": "slick.v1alpha1.Parallel",
+            "branches": [
+              {
+                "steps": [
+                  {
+                    "description": "Dijkstra reviews the question.",
+                    "config": {
+                      "name": "dijkstra-review",
+                      "typedConfig": {
+                        "@type": "matrix.v1.AgentStepConfig",
+                        "agent": "dijkstra",
+                        "runtime": "hardline"
+                      }
+                    },
+                    "requires": [
+                      "question-given"
+                    ]
+                  }
+                ]
+              },
+              {
+                "steps": [
+                  {
+                    "description": "Vector reviews the question.",
+                    "config": {
+                      "name": "vector-review",
+                      "typedConfig": {
+                        "@type": "matrix.v1.AgentStepConfig",
+                        "agent": "vector",
+                        "runtime": "hardline"
+                      }
+                    },
+                    "requires": [
+                      "question-given"
+                    ]
+                  }
+                ]
+              },
+              {
+                "steps": [
+                  {
+                    "description": "Lamport reviews the question.",
+                    "config": {
+                      "name": "lamport-review",
+                      "typedConfig": {
+                        "@type": "matrix.v1.AgentStepConfig",
+                        "agent": "lamport",
+                        "runtime": "hardline"
+                      }
+                    },
+                    "requires": [
+                      "question-given"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "description": "Each reviewer gives an independent verdict on the question."
+      },
+      {
+        "config": {
+          "name": "tally",
+          "typedConfig": {
+            "@type": "guild.v1.TallyConfig"
+          }
+        },
+        "description": "Tally the verdicts."
+      },
+      {
+        "config": {
+          "name": "deliberate",
+          "typedConfig": {
+            "@type": "guild.v1.DeliberateConfig"
+          }
+        },
+        "description": "When the reviewers disagree, the dissenters explain and the others respond."
+      },
+      {
+        "config": {
+          "name": "lotfi-score",
+          "typedConfig": {
+            "@type": "matrix.v1.AgentStepConfig",
+            "agent": "lotfi",
+            "runtime": "hardline"
+          }
+        },
+        "description": "Lotfi scores the dispute fuzzily from the deliberation.",
+        "requires": [
+          "guild.v1.Dispute",
+          "guild.v1.Deliberation"
+        ],
+        "provides": [
+          "lotfi-assessed"
+        ]
+      },
+      {
+        "config": {
+          "name": "challenge",
+          "typedConfig": {
+            "@type": "guild.v1.ChallengeConfig"
+          }
+        },
+        "description": "When all approve, ask the panel to name a concern it dismissed."
+      },
+      {
+        "config": {
+          "name": "ixian-criteria",
+          "typedConfig": {
+            "@type": "matrix.v1.AgentStepConfig",
+            "agent": "ixian",
+            "runtime": "hardline"
+          }
+        },
+        "description": "Ixian gives validation criteria for the outcome.",
+        "requires": [
+          "question-given",
+          "guild.v1.Consensus"
+        ],
+        "provides": [
+          "validation-criteria"
+        ]
+      }
+    ]
+  }
+}

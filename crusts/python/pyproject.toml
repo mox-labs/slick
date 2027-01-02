@@ -7,6 +7,7 @@ name = "slickit"
 description = "Semantic, LLM-Interpretable Component Kit — typed component system for Python"
 requires-python = ">=3.11"
 dynamic = ["version"]
+dependencies = ["protobuf>=7.35"]
 license = { text = "Apache-2.0" }
 authors = [{ name = "Mox Labs" }]
 classifiers = [

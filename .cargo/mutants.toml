@@ -1,0 +1,2 @@
+# `just mutants`. The generated types are the generators' to test.
+exclude_globs = ["src/gen/**"]

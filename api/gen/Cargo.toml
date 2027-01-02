@@ -1,0 +1,13 @@
+# Writes the Rust types in `src/gen` from the protos. Not part of the crate that is published:
+# the kernel builds from the files it writes and needs neither buf nor these two generators.
+[package]
+name = "slickit-gen"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+prost-build = "0.13"
+pbjson-build = "0.7"
+
+[workspace]

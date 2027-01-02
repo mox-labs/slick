@@ -1,0 +1,29 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Flow",
+  "metadata": {
+    "name": "example.v1.Weekly"
+  },
+  "spec": {
+    "description": "EXAMPLE. Runs the issue digest as one step.",
+    "provides": [
+      "digest-written"
+    ],
+    "conditions": [
+      {
+        "name": "digest-written",
+        "description": "The digest has been written."
+      }
+    ],
+    "steps": [
+      {
+        "config": {
+          "name": "weekly",
+          "typedConfig": {
+            "@type": "gnx.v1.IssueDigestConfig"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "recon.v1.Recon"
+  },
+  "spec": {
+    "description": "Collects sources into an archive on disk and answers read-only SQL over it.",
+    "commands": [
+      {
+        "name": "survey",
+        "description": "Plans a mission, then collects every table into a new archive on disk. The config has one field, `mission`.",
+        "config": "recon.v1.SurveyConfig",
+        "provides": [
+          "recon.v1.SurveyDocument"
+        ]
+      },
+      {
+        "name": "query",
+        "description": "Runs one read-only SQL SELECT over the archive a survey names and writes the rows it returns. The config has one field, `sql`.",
+        "config": "recon.v1.QueryConfig",
+        "requires": [
+          "recon.v1.SurveyDocument"
+        ],
+        "provides": [
+          "recon.v1.QueryRows"
+        ]
+      }
+    ]
+  }
+}

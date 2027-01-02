@@ -1,0 +1,15 @@
+version: v2
+modules:
+  - path: proto
+  # xDS's typed extension config and what it imports, vendored. Not ours to lint.
+  - path: third_party
+lint:
+  use:
+    - STANDARD
+  ignore:
+    - third_party
+breaking:
+  use:
+    - WIRE_JSON
+  ignore:
+    - third_party

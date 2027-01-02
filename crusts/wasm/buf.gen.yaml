@@ -1,0 +1,8 @@
+# The types of slick's messages in protobuf's JSON form, from the protos:
+#   cd crusts/wasm && buf generate ../../api/proto
+version: v2
+plugins:
+  - local: node_modules/.bin/protoc-gen-es
+    out: gen
+    opt: [target=ts, json_types=true]
+    include_imports: true

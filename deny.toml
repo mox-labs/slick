@@ -5,11 +5,15 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
-ignore = []
+ignore = [
+    # serde_yaml_ng's parser, archived by its author, with no successor to move to. Only the command line tool has it,
+    # to read documents a person names on their own machine. The library and the bindings read JSON.
+    "RUSTSEC-2024-0449",
+]
 
 [licenses]
 version = 2
-allow = ["Apache-2.0", "MIT", "Unicode-3.0", "Apache-2.0 WITH LLVM-exception"]
+allow = ["Apache-2.0", "MIT", "Unicode-3.0", "Apache-2.0 WITH LLVM-exception", "Zlib"]
 
 [bans]
 multiple-versions = "warn"

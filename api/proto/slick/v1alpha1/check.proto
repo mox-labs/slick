@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+// What the check returns, before anything runs.
+package slick.v1alpha1;
+
+// The answer to a check. The flow passes when there are no problems.
+message CheckResult {
+  repeated Problem problems = 1;
+}
+
+// One thing the check found wrong. A reader matches on `code` and never on `message`.
+message Problem {
+  // A stable name for the kind of problem. An open set: a reader that meets a code it does not
+  // know treats the flow as not passing. Today, about a flow: `not-fed`, `not-a-condition`,
+  // `nested-invalid`, `bad-config`, `no-provides`, `unmet-provides`, `unused-requires`,
+  // `names-not-allowed`, `unknown-component`, `flow-contains-itself`, `duplicate-name`. About the
+  // catalog a flow is checked against: `bad-manifest`, `ambiguous-config`. About flows opened on a
+  // channel: `duplicate-name`, `requires-nothing`, `requires-twice`, and the hint `order`.
+  string code = 1;
+  // The name of the step it is about. Empty when it is about the flow itself.
+  string step = 2;
+  // The names it is about: type URLs or conditions, such as the ones nothing provides. May be
+  // empty.
+  repeated string names = 3;
+  // What is wrong and what would put it right, for a person or a model.
+  string message = 4;
+  // Of flows opened on a channel: the name there of the flow it is about. Otherwise empty.
+  string flow = 5;
+}
