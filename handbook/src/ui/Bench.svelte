@@ -42,7 +42,7 @@
 	const loops = $derived([...walk(flow.spec.steps), ...Object.values(INNER).flatMap((f) => walk(f.spec.steps))].filter((s) => typeOf(s) === LOOP).map(nameOf));
 	const missing = $derived(Object.fromEntries(run.problems.map((p) => [p.step, p.names])));
 	const who = (l: string[]) => `<b class="n">${l.join('</b>, <b class="n">')}</b>`;
-	const usual = (): Line => {
+	const usual = (m: Moment): Line => {
 		if (refused) return [`<b>Refused before running.</b> ${run.problems.map((p) => esc(p.message)).join(' ')}`, 'bad'];
 		if (m.how === 'start') return ['Nothing has run yet.', ''];
 		if (m.how === 'due') return [`${who(m.due.map((d) => d.step.config.name))} ${m.due.length > 1 ? 'are due at the same time' : 'is due'}. ${m.due.some((d) => d.frames.length) ? 'What is handed over is lit.' : 'Nothing is handed over.'}`, ''];
@@ -51,11 +51,10 @@
 		const lacks = run.result!.notEstablished;
 		return lacks.length ? [`<b>The run is over.</b> Missing: ${lacks.map((n) => `<code>${short(n)}</code>`).join(' and ')}.`, 'bad'] : ['<b>The run is over,</b> and the flow gave what it promised.', 'good'];
 	};
-	const said = $derived(line?.(m, run) ?? usual());
 </script>
 
-{@render controls?.()}
-<Moving now={m}>
+{#snippet moment(m: Moment)}
+	{@const said = line?.(m, run) ?? usual(m)}
 	<Say html={said[0]} tone={said[1]} />
 	<div class="two wide">
 		<div class="flowcol"><Steps steps={flow.spec.steps} view={{ marks: m.marks, round: m.round, missing, quiet, focus, folded }} /></div>
@@ -67,7 +66,14 @@
 			{@render after?.(m, run)}
 		</div>
 	</div>
-</Moving>
+{/snippet}
+
+{@render controls?.()}
+<!-- Every moment of the run lies unseen under the one that shows, so the tallest sets the height and nothing below moves. -->
+<div class="hold">
+	<Moving now={m}>{@render moment(m)}</Moving>
+	{#each run.moments as other}<div class="unseen" inert aria-hidden="true">{@render moment(other)}</div>{/each}
+</div>
 {#if !refused}
 	<div class="bar steps">
 		<button class="go" onclick={toggle}>{timer ? 'Pause' : t >= end ? 'Play' : 'Go on'}</button>
@@ -85,5 +91,8 @@
 {/if}
 
 <style>
+	.hold { display: grid; }
+	.hold > :global(*) { grid-area: 1 / 1; min-width: 0; }
+	.unseen { visibility: hidden; }
 	.scrub { flex: 1 1 120px; width: auto; }
 </style>

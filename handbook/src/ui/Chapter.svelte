@@ -8,6 +8,7 @@
 	import { ask } from '../lib/glossary.svelte';
 	import { REASONS } from '../lib/reasons';
 	import Reason from './Reason.svelte';
+	import Stage from './Stage.svelte';
 	let { id }: { id: string } = $props();
 	const words = import.meta.glob<string>('../chapters/*.md', { eager: true, query: '?raw', import: 'default' });
 	const figures = import.meta.glob<Component>('../figures/*.svelte', { eager: true, import: 'default' });
@@ -23,7 +24,7 @@
 	{#each text as b}
 		{#if 'figure' in b}
 			{@const Figure = figures[`../figures/${b.figure}.svelte`]}
-			<div class="stage" id="figure-{b.figure.toLowerCase()}">{#if Figure}<Figure />{:else}<p class="fine">{b.figure} is not here yet.</p>{/if}</div>
+			<Stage id="figure-{b.figure.toLowerCase()}">{#if Figure}<Figure />{:else}<p class="fine">{b.figure} is not here yet.</p>{/if}</Stage>
 		{:else if 'why' in b}<div class="whys">{#each REASONS.filter((r) => b.why.includes(r.id)) as reason (reason.id)}<Reason {reason} />{/each}</div>
 		{:else}{@html b.html}{/if}
 	{/each}
