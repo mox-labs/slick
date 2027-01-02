@@ -1,0 +1,20 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.Send"
+  },
+  "spec": {
+    "description": "Sends something out.",
+    "commands": [
+      {
+        "name": "send",
+        "description": "Sends it.",
+        "config": "mock.v1.SendConfig",
+        "provides": [
+          "mock.v1.Receipt"
+        ]
+      }
+    ]
+  }
+}

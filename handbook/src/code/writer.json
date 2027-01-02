@@ -1,0 +1,11 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": { "name": "mock.v1.Writer" },
+  "spec": {
+    "description": "Writes one sentence about a topic.",
+    "commands": [
+      { "name": "write", "config": "mock.v1.WriterConfig", "provides": ["mock.v1.Text"] }
+    ]
+  }
+}

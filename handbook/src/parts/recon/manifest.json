@@ -1,0 +1,31 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "recon.v1.Recon"
+  },
+  "spec": {
+    "description": "Collects sources and answers questions about them.",
+    "commands": [
+      {
+        "name": "survey",
+        "description": "Takes a snapshot of the sources a config names.",
+        "config": "recon.v1.SurveyConfig",
+        "provides": [
+          "recon.v1.SurveyDocument"
+        ]
+      },
+      {
+        "name": "query",
+        "description": "Runs one read-only question over a snapshot and gives back the rows.",
+        "config": "recon.v1.QueryConfig",
+        "requires": [
+          "recon.v1.SurveyDocument"
+        ],
+        "provides": [
+          "recon.v1.QueryRows"
+        ]
+      }
+    ]
+  }
+}

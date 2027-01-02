@@ -1,0 +1,19 @@
+{
+	"name": "slick-handbook",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite --port 6330 --strictPort",
+		"build": "vite build",
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"kernel": "cd ../crusts/wasm && wasm-pack build --target web --out-dir ../../handbook/kernel"
+	},
+	"devDependencies": {
+		"@bufbuild/protobuf": "2.17.0",
+		"@sveltejs/vite-plugin-svelte": "6.2.4",
+		"svelte": "5.56.9",
+		"svelte-check": "4.7.6",
+		"typescript": "5.9.3",
+		"vite": "7.3.6"
+	}
+}

@@ -1,0 +1,16 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Flow",
+  "metadata": { "name": "mock.v1.TwoDrafts" },
+  "spec": {
+    "provides": ["best"],
+    "conditions": [{ "name": "draft" }, { "name": "best" }],
+    "steps": [
+      { "config": { "name": "writers", "typedConfig": { "@type": "slick.v1alpha1.Parallel", "branches": [
+        { "steps": [{ "config": { "name": "ann", "typedConfig": { "@type": "mock.v1.WriterConfig", "style": "at some length" } }, "provides": ["draft"] }] },
+        { "steps": [{ "config": { "name": "ben", "typedConfig": { "@type": "mock.v1.WriterConfig", "style": "briefly" } }, "provides": ["draft"] }] }
+      ] } } },
+      { "config": { "name": "choose", "typedConfig": { "@type": "slick.v1alpha1.Integrate", "with": { "@type": "mock.v1.ShortestConfig" } } }, "requires": ["draft"], "provides": ["best"] }
+    ]
+  }
+}

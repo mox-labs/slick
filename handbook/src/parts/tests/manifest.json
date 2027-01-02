@@ -1,0 +1,20 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.Tests"
+  },
+  "spec": {
+    "description": "Runs a test suite and reports what failed.",
+    "commands": [
+      {
+        "name": "test",
+        "description": "Runs the tests.",
+        "config": "mock.v1.TestConfig",
+        "provides": [
+          "mock.v1.TestReport"
+        ]
+      }
+    ]
+  }
+}

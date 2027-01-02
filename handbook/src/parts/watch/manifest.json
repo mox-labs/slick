@@ -1,0 +1,21 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.Watch"
+  },
+  "spec": {
+    "description": "Watches how long a page takes, and says when it is too slow.",
+    "commands": [
+      {
+        "name": "watch",
+        "description": "Compares a measurement with a limit.",
+        "config": "mock.v1.WatchConfig",
+        "provides": [
+          "mock.v1.Seen",
+          "mock.v1.TooSlow"
+        ]
+      }
+    ]
+  }
+}

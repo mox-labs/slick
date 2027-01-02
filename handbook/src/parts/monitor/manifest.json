@@ -1,0 +1,24 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.Monitor"
+  },
+  "spec": {
+    "description": "Reads a report, compares it with a rule, and says whether the rule holds.",
+    "commands": [
+      {
+        "name": "check",
+        "description": "Checks a report against a rule.",
+        "config": "mock.v1.MonitorConfig",
+        "requires": [
+          "mock.v1.TestReport"
+        ],
+        "provides": [
+          "mock.v1.Seen",
+          "mock.v1.TestsPass"
+        ]
+      }
+    ]
+  }
+}

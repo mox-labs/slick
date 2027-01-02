@@ -1,0 +1,20 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.TryTests"
+  },
+  "spec": {
+    "description": "Tries a draft out, and fails when it is not right.",
+    "commands": [
+      {
+        "name": "try",
+        "description": "Tries the newest draft.",
+        "config": "mock.v1.TryTestsConfig",
+        "provides": [
+          "mock.v1.TestReport"
+        ]
+      }
+    ]
+  }
+}

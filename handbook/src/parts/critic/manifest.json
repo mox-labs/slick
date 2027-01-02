@@ -1,0 +1,29 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.Critic"
+  },
+  "spec": {
+    "description": "Reads a draft and objects, or has nothing to say.",
+    "commands": [
+      {
+        "name": "criticize",
+        "description": "Objects to a draft until it is good enough.",
+        "config": "mock.v1.CriticConfig",
+        "provides": [
+          "mock.v1.Seen",
+          "mock.v1.Comment"
+        ]
+      },
+      {
+        "name": "revise",
+        "description": "Writes the next draft, from an objection to the one before.",
+        "config": "mock.v1.ReviseConfig",
+        "provides": [
+          "mock.v1.Revision"
+        ]
+      }
+    ]
+  }
+}

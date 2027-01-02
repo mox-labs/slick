@@ -1,0 +1,21 @@
+{
+  "apiVersion": "slick/v1alpha1",
+  "kind": "Capability",
+  "metadata": {
+    "name": "mock.v1.Person"
+  },
+  "spec": {
+    "description": "Asks a person and waits for the answer, however long it takes.",
+    "commands": [
+      {
+        "name": "ask",
+        "description": "Asks for a yes or a no.",
+        "config": "mock.v1.AskPersonConfig",
+        "provides": [
+          "mock.v1.Answer",
+          "mock.v1.Approval"
+        ]
+      }
+    ]
+  }
+}
