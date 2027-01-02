@@ -99,11 +99,6 @@ impl<T, E> TypedRegistryBuilder<T, E> {
         self
     }
 
-    /// Returns true if a factory is registered for this type URL.
-    pub fn contains(&self, type_url: &str) -> bool {
-        self.factories.contains_key(type_url)
-    }
-
     /// Freeze the registry. No further registrations possible.
     pub fn build(self) -> TypedRegistry<T, E> {
         TypedRegistry {
@@ -237,15 +232,6 @@ mod tests {
             .register_unique("test.v1", echo_factory)
             .register_unique("test.v1", int_factory)
             .build();
-    }
-
-    #[test]
-    fn contains_checks_registration() {
-        let builder =
-            TypedRegistryBuilder::<String, String>::new().register("test.echo.v1", echo_factory);
-
-        assert!(builder.contains("test.echo.v1"));
-        assert!(!builder.contains("test.missing.v1"));
     }
 
     // -- Create tests --

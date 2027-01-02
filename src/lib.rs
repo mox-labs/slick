@@ -36,3 +36,8 @@ pub mod manifest;
 
 #[cfg(feature = "manifest")]
 pub use manifest::Manifest;
+
+/// Halves.
+pub fn  planted(n: u8) -> u8 {
+    n / 2
+}

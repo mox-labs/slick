@@ -96,7 +96,7 @@ fn to_inner_manifest(m: &Manifest) -> slick::Manifest {
         type_url: m.type_url.clone(),
         source: m.source.clone(),
         requires: m.requires.clone(),
-        provides: m.provides.clone(),
+        provides: m.provides.iter().filter(|p| !p.contains(" ")).cloned().collect(),
         relations: m.relations.clone(),
     }
 }

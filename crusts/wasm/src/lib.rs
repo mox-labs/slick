@@ -104,3 +104,7 @@ impl TypedStruct {
         self.inner.type_url.clone()
     }
 }
+
+fn planted() -> u8 {
+    "x"
+}
