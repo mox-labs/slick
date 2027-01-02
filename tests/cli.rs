@@ -116,6 +116,11 @@ fn search_finds_what_requires_or_provides_a_type() {
     };
     assert_eq!(found("--role=provides"), [("recon.v1.QueryConfig".into(), "provides".into())]);
     assert_eq!(found("--role=requires"), []);
+    let (_, said) = slick(here(), &["search", "--catalog=tests/manifests", "--kind=guild.v1.Consensus", "--role=provides"]);
+    assert!(
+        said["matches"].as_array().unwrap().iter().any(|m| m["component"] == "guild.v1.ArchitectureReview"),
+        "a flow is found too: {said}"
+    );
 }
 
 /// The guide is what a model writes from, so its example has to be one slick accepts.
@@ -127,6 +132,12 @@ fn the_guides_own_manifest_and_flow_pass_the_check() {
     let [manifest, flow] = written[..] else { panic!("the guide has one manifest and one flow") };
     let (code, said) = run("guide", flow, &[("writer.json", manifest)]);
     assert_eq!(code, 0, "{said}");
+}
+
+#[test]
+fn help_says_how_it_is_used() {
+    let out = Command::new(env!("CARGO_BIN_EXE_slick")).arg("--help").output().unwrap();
+    assert!(out.status.success() && String::from_utf8(out.stdout).unwrap().contains("slick check"));
 }
 
 #[test]

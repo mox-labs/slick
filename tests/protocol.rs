@@ -207,3 +207,52 @@ fn a_misspelt_field_inside_a_parallel_is_refused() {
     let stated = parallel(L, R).replace(r#"}}}]"#, r#"}}, "provides": ["test.v1.X"]}]"#);
     assert_eq!(problem(stated), ("names-not-allowed".to_owned(), "both".to_owned(), vec!["test.v1.X".to_owned()]));
 }
+
+/// A manifest holds what its kind uses and nothing else.
+#[test]
+fn what_a_catalog_refuses() {
+    let named = |kind: &str, spec: serde_json::Value| {
+        let text = json!({"apiVersion": "slick/v1alpha1", "kind": kind, "metadata": {"name": "test.v1.It"}, "spec": spec});
+        read(&text.to_string()).unwrap()
+    };
+    let refused = |kind: &str, spec| Catalog::new().add(named(kind, spec)).unwrap_err();
+    let command = json!({"name": "run", "config": "test.v1.Config"});
+    for (field, value) in [
+        ("config", json!("test.v1.Flow")),
+        ("requires", json!(["a"])),
+        ("provides", json!(["a"])),
+        ("conditions", json!([{"name": "a"}])),
+        ("steps", json!([{"config": {"name": "a"}}])),
+    ] {
+        let mut spec = json!({"commands": [command]});
+        spec[field] = value;
+        assert_eq!(refused("Capability", spec).code, "bad-manifest", "{field}");
+    }
+    assert_eq!(refused("Agent", json!({})).code, "bad-manifest", "no command");
+    let other = json!({"name": "run", "config": "test.v1.Other"});
+    assert_eq!(refused("Agent", json!({"commands": [command, other]})).code, "bad-manifest", "one name twice");
+    assert_eq!(refused("Agent", json!({"commands": [{"name": "run"}]})).code, "bad-manifest", "no config");
+    let flow = refused("Flow", json!({"commands": [command]}));
+    assert!(flow.message.contains("a Flow has no `commands`"), "{flow:?}");
+    let twice = json!({"commands": [command, {"name": "again", "config": "test.v1.Config"}]});
+    assert_eq!(refused("Agent", twice).code, "ambiguous-config");
+    let mut catalog = Catalog::new();
+    catalog.add(named("Agent", json!({"commands": [command]}))).unwrap();
+    assert_eq!(catalog.add(named("Flow", json!({"config": "test.v1.Config"}))).unwrap_err().code, "ambiguous-config");
+}
+
+#[test]
+fn only_a_flow_of_this_version_is_checked_and_never_one_inside_itself() {
+    let refused = |text: &str| codes(checked(text).unwrap_err())[0].0.clone();
+    assert_eq!(refused(&SMALL.replace("slick/v1alpha1", "slick/v2")), "bad-manifest");
+    let mut flow = read(TOOLS).unwrap();
+    assert_eq!(check(&Catalog::new(), &flow).unwrap_err()[0].code, "bad-manifest", "a Capability");
+    flow.kind = "Flow".to_owned();
+    assert_eq!(check(&Catalog::new(), &flow).unwrap_err()[0].code, "bad-manifest", "a Flow with commands");
+    let round = r#"{"apiVersion": "slick/v1alpha1", "kind": "Flow", "metadata": {"name": "test.v1.Round"}, "spec": {"config": "test.v1.Round",
+        "steps": [{"config": {"name": "again", "typedConfig": {"@type": "test.v1.Round"}}}]}}"#;
+    let round = read(round).unwrap();
+    let mut catalog = Catalog::new();
+    catalog.add(round.clone()).unwrap();
+    assert_eq!(codes(check(&catalog, &round).unwrap_err())[0].0, "flow-contains-itself");
+}

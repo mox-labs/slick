@@ -723,3 +723,48 @@ fn an_unknown_integrator_is_one_problem() {
 fn a_step_has_a_name() {
     assert_eq!(codes(flow(&["draft"], &["t.v1.Saw"], &[], vec![agent("", &["draft"], &[])])), ["bad-manifest"]);
 }
+
+/// Branches belong together only within one `Parallel`.
+#[test]
+fn last_takes_every_branch_of_the_last_parallel_and_none_of_an_earlier_one() {
+    let use_ = |n: &str| json!([{"k": "use", "n": n, "T": "Write"}]);
+    let flow = json!({"R": ["topic"], "P": ["best"], "I": ["best"], "B": [
+        {"k": "parallel", "n": "early", "Bs": [use_("a"), use_("b")]},
+        {"k": "parallel", "n": "late", "Bs": [use_("c"), use_("d")]},
+        {"k": "integrate", "n": "pick", "with": "last", "Rs": ["draft"], "Ps": ["best"]}]});
+    let flow = common::check(&json!({"commands": {"Write": {"R": ["topic"], "P": ["draft"]}}, "flows": {}}), &flow).unwrap();
+    assert_eq!(
+        flow.steps().iter().map(|s| s.name()).collect::<Vec<_>>(),
+        ["a", "b", "c", "d"],
+        "`Last` is slick's own, and no host is handed it"
+    );
+    let mut run = Run::start(&flow, vec![frame("topic", "t")]).unwrap();
+    while let Some(step) = run.next() {
+        run.complete(&step.id, 1, vec![frame("draft", &step.id)]).unwrap();
+    }
+    let board = run.result().construct.unwrap();
+    assert_eq!(board.frames().iter().filter(|f| f.name == "best").map(|f| said(f)).collect::<Vec<_>>(), ["c", "d"]);
+}
+
+/// Only a step that integrates can choose. Any other that hands back what it was handed has written it.
+#[test]
+fn a_step_that_hands_back_its_input_has_written_it() {
+    let flow = common::check(
+        &json!({"commands": {"Pass": {"R": ["draft"], "P": ["draft"]}}, "flows": {}}),
+        &json!({"R": ["draft"], "P": ["draft"], "I": [], "B": [{"k": "use", "n": "pass", "T": "Pass"}]}),
+    )
+    .unwrap();
+    let same = |_: &Value| -> Result<slick::Component, slick::Failure> {
+        Ok(Box::new(|given: &[Frame], _: Option<&Construct>| Ok(given.to_vec())))
+    };
+    let typed = slick::TypedExtensionRegistryBuilder::<slick::Component, slick::Failure>::new().register("Pass", same).build();
+    let result = slick::drive(&flow, &typed, vec![frame("draft", "d")], 0, |_, _| ()).unwrap();
+    assert_eq!((result.established, result.skipped.len()), (vec!["draft".to_owned()], 0));
+}
+
+#[test]
+fn what_a_flow_is_given_has_no_author() {
+    let flow = flow(&["draft"], &["t.v1.Saw"], &[], vec![agent("read", &["draft"], &[])]).unwrap();
+    let signed = Frame { author: "read".to_owned(), ..frame("draft", "d") };
+    assert_eq!(Run::start(&flow, vec![signed]).unwrap().next().unwrap().frames[0].author, "");
+}

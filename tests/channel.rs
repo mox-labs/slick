@@ -41,6 +41,36 @@ fn what_is_told_and_stops_nobody() {
         late.hints().iter().map(|p| (p.code.as_str(), p.flow.as_str(), p.names.as_slice())).collect::<Vec<_>>(),
         [("order", "ship", ["draft".to_owned()].as_slice())]
     );
+    assert_eq!(late.hints()[0].step, "", "the hint is about the flow, not about a step");
+    let ship = || one("ship", &["review", "draft"], &["sent"]);
+    let through = Channel::open(vec![one("noter", &["draft"], &["notes"]), one("reviewer", &["notes"], &["review"]), ship()]).unwrap();
+    assert_eq!(through.hints().len(), 1, "a review comes from a draft through the notes");
+    let apart = Channel::open(vec![one("reviewer", &["ticket"], &["review"]), ship()]).unwrap();
+    assert!(apart.hints().is_empty(), "this review does not come from a draft");
+}
+
+#[test]
+fn each_piece_of_work_has_a_run_of_its_own_and_what_it_makes_is_sent_once() {
+    let catalog = json!({"commands": {"Write": {"R": ["ticket"], "P": ["draft"]}}, "flows": {}});
+    let steps = json!([{"k": "use", "n": "first", "T": "Write"}, {"k": "use", "n": "second", "T": "Write"}]);
+    let flow = check(&catalog, &json!({"R": ["ticket"], "P": ["draft"], "I": [], "B": steps})).unwrap();
+    let mut c = Channel::open(vec![("w".to_owned(), flow)]).unwrap();
+    for _ in 0..2 {
+        c.post("u", "ticket", None, vec![]).unwrap();
+    }
+    let both = [work("w", &[0]), work("w", &[1])];
+    for w in &both {
+        c.start(w).unwrap();
+    }
+    for step in ["first", "second"] {
+        for w in &both {
+            assert_eq!(c.next(w).unwrap().unwrap().id, step);
+            c.complete(w, step, 1, vec![frame("draft", step)]).unwrap();
+        }
+    }
+    let sent: Vec<_> = c.entries()[2..].iter().map(|e| (common::said(&e.value), e.about.clone())).collect();
+    assert_eq!(sent, [(json!("first"), vec![0]), (json!("first"), vec![1]), (json!("second"), vec![0]), (json!("second"), vec![1])]);
+    assert_eq!(c.endings().iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["first", "first", "second", "second"]);
 }
 
 #[test]

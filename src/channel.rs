@@ -91,7 +91,7 @@ impl Channel {
         let mut out = Vec::new();
         for f in &self.flows {
             for (i, r) in f.requires().iter().enumerate() {
-                let late: Vec<String> = f.requires()[i + 1..].iter().filter(|s| self.leads(s, r) && !self.leads(r, s)).cloned().collect();
+                let late: Vec<String> = f.requires()[i..].iter().filter(|s| self.leads(s, r) && !self.leads(r, s)).cloned().collect();
                 if !late.is_empty() {
                     out.push(of_flow("order", &f.name, late));
                 }
@@ -275,21 +275,18 @@ impl Channel {
     /// Whether `to` can come about from `from` through the flows. What a flow makes anew of a name it
     /// requires, such as the next draft, does not count.
     fn leads(&self, from: &str, to: &str) -> bool {
-        let mut reached = vec![from];
-        let mut at = 0;
-        while at < reached.len() {
-            let here = reached[at];
+        let (mut seen, mut next) = (BTreeSet::new(), vec![from]);
+        while let Some(here) = next.pop() {
             for f in self.flows.iter().filter(|f| f.requires().iter().any(|r| r == here)) {
                 for p in f.provides().iter().filter(|p| !f.requires().contains(p)) {
                     if p == to {
                         return true;
                     }
-                    if !reached.contains(&p.as_str()) {
-                        reached.push(p);
+                    if seen.insert(p) {
+                        next.push(p);
                     }
                 }
             }
-            at += 1;
         }
         false
     }
