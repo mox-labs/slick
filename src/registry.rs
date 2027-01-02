@@ -202,6 +202,7 @@ mod tests {
             .register("test.echo.v1", echo_factory)
             .build();
 
+        assert!(!registry.is_empty());
         assert_eq!(registry.len(), 1);
         assert_eq!(registry.type_urls(), vec!["test.echo.v1"]);
     }
