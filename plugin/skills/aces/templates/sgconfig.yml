@@ -1,0 +1,4 @@
+# ast-grep project config for the aces Rust rule templates.
+# `ast-grep scan -c <this file> <dir>` runs every rule under ast-grep/.
+ruleDirs:
+  - ast-grep

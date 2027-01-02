@@ -1,0 +1,27 @@
+# A configuration type that accepts unknown fields drops a misspelled option silently.
+# Flags pydantic models whose names end in Config, Settings or Options and do not forbid
+# extra fields. Adjust the name regex to your project's naming.
+rules:
+  - id: closed-config-pydantic
+    languages: [python]
+    severity: WARNING
+    message: >-
+      $C is a configuration type that accepts unknown fields, so a misspelled option is
+      silently ignored. Set model_config = ConfigDict(extra="forbid").
+    patterns:
+      - pattern: |
+          class $C(..., BaseModel, ...):
+              ...
+      - pattern-not: |
+          class $C(..., BaseModel, ...):
+              ...
+              model_config = ConfigDict(..., extra="forbid", ...)
+              ...
+      - pattern-not: |
+          class $C(..., BaseModel, ...):
+              ...
+              model_config = {..., "extra": "forbid", ...}
+              ...
+      - metavariable-regex:
+          metavariable: $C
+          regex: ^.*(Config|Settings|Options)$

@@ -1,0 +1,17 @@
+{
+  "name": "slick-local",
+  "owner": {
+    "name": "Mox Labs",
+    "email": "mox.rnd@gmail.com"
+  },
+  "metadata": {
+    "description": "The slick kit, served from this repository."
+  },
+  "plugins": [
+    {
+      "name": "slick",
+      "source": "./plugin",
+      "description": "Design components others can build on, and check them: ACES component design (boundaries, ports, extension points, typed config, wiring), an independent component reviewer, and checks for dependency direction, closed config types, and slick manifests and flows."
+    }
+  ]
+}

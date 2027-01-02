@@ -1,0 +1,61 @@
+{
+  "component": "slick kernel",
+  "for": "hosts that run flows, in Rust, Python and TypeScript, and whoever writes a flow for them",
+  "fits": [
+    {"id": "early", "misfit": "a flow that cannot work is found out only while it runs", "test": "cargo test --offline --test protocol"},
+    {"id": "same", "misfit": "the check says one thing and the run does another", "test": "cargo test --offline --test lean -- --ignored"},
+    {"id": "strict", "misfit": "a misspelt field in a manifest is dropped in silence", "test": "cargo test --offline --test protocol"},
+    {"id": "runs-nothing", "misfit": "a host cannot choose how its components run", "ask": "Does anything but the host loop call a component?"},
+    {"id": "named", "misfit": "an extension changes what an existing config type builds", "ask": "Can a later registration replace an earlier one without anyone being told?"}
+  ],
+  "changes": [
+    {"id": "component", "change": "someone brings a new component", "touches": [], "at": "build"},
+    {"id": "wire", "change": "the protos change shape", "touches": ["model"]},
+    {"id": "rule", "change": "a rule is added to the check", "touches": ["check"]},
+    {"id": "schedule", "change": "a host runs due steps together instead of one by one", "touches": ["host"]}
+  ],
+  "things": {
+    "manifest": "is read, refused when it is malformed, and found by what it says it does",
+    "flow": "is checked against a catalog, and only a checked one can be run",
+    "run": "says which step is due, takes what a step wrote, and gives the result",
+    "frame": "is written by one step and read by the steps that require it"
+  },
+  "ports": [
+    {
+      "name": "step", "purpose": "a host carries a flow through, one due step at a time", "side": "driving", "in": "run",
+      "operations": {
+        "start(checked flow, given frames)": "every host",
+        "next() -> a due step": "a host that runs steps together, which takes all that are due",
+        "complete(step, attempt, frames)": "every host",
+        "retry(step, attempt), skip(step, attempt)": "a host whose component failed and which decides what that means",
+        "result()": "every host"
+      },
+      "fails": "a refusal that says why, and the run stays as it was",
+      "always": ["a step is due only when everything it requires has been written", "a refused call changes nothing"],
+      "leaves_out": "running a component, timing and retry policy; the host has these"
+    },
+    {
+      "name": "build", "purpose": "turn a step's config into the thing the host will run", "side": "driven", "in": "registry",
+      "operations": {
+        "register(type URL, builder)": "whoever brings a component",
+        "create(type URL, config)": "a host, before anything runs"
+      },
+      "fails": "an unknown type URL is refused and named; a builder's own error is passed on",
+      "always": ["the same type URL and config build the same thing until the registry changes"],
+      "leaves_out": "finding a component by description, which the catalog does",
+      "others": ["component authors in any catalog"],
+      "joins": "by the config's type URL; the builder checks its own config; a later registration replaces an earlier one unless register_unique was used, which is the open question in `named`"
+    }
+  ],
+  "parts": [
+    {"name": "model", "role": "domain", "hides": "how documents and messages are written", "fits": ["strict"], "files": ["src/model.rs", "src/gen/*.rs"], "uses": [], "imports": ["serde", "serde_json", "prost", "pbjson", "pbjson_types"]},
+    {"name": "check", "role": "domain", "hides": "how a flow is resolved and judged", "fits": ["early"], "files": ["src/check.rs"], "uses": ["model"], "imports": ["serde_json"]},
+    {"name": "run", "role": "domain", "hides": "which step is due and what it may see", "fits": ["same"], "files": ["src/run.rs"], "uses": ["check", "model"], "imports": ["serde_json"]},
+    {"name": "registry", "role": "domain", "hides": "how a config type finds its builder", "fits": ["named"], "files": ["src/registry.rs"], "uses": [], "imports": ["serde_json"]},
+    {"name": "host", "role": "root", "hides": "how due steps are driven", "fits": ["runs-nothing"], "files": ["src/host.rs", "src/lib.rs"], "uses": ["check", "model", "run", "registry"], "imports": ["*"]}
+  ],
+  "extends": [],
+  "alternatives": [
+    {"division": "one part that checks and steps together", "keeps_cheap": ["wire"], "why_not": "a rule added to the check would touch the code that steps a run"}
+  ]
+}

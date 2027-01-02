@@ -1,0 +1,9 @@
+# Written by Claude Code when the plugin is loaded with --plugin-dir in an interactive session (mods).
+/tsconfig.json
+/.claude-plugin/types/
+# Holdout routing prompts were written blind, without sight of the skills. Publishing them would let
+# them leak into anything that later reads this repository, and a seen prompt no longer tests routing.
+# They stay on this machine and run with: claude plugin eval . --eval-dir evals-holdout
+/evals-holdout/
+# Written per machine by a session-start hook; never part of the plugin.
+/.claude/

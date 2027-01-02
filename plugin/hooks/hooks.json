@@ -1,0 +1,36 @@
+{
+  "description": "State what the slick kit is for at the start of each session, ask once before installing slick, say what a file will pass on when component work reads or changes it, and keep a local log of what the kit did.",
+  "modules": ["../mod/register.tsx"],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "cat \"${CLAUDE_PLUGIN_ROOT}/hooks/framing.md\"", "timeout": 10 },
+          { "type": "command", "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/slick-hooks.py\" session-start", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Skill|Bash|mcp__slick__.*",
+        "hooks": [
+          { "type": "command", "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/slick-hooks.py\" post-tool-use", "timeout": 5 }
+        ]
+      },
+      {
+        "matcher": "Skill|Read|Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/seam-hook.py\"", "timeout": 5 }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/slick-hooks.py\" post-tool-use", "timeout": 5 }
+        ]
+      }
+    ]
+  }
+}

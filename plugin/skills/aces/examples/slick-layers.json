@@ -1,0 +1,25 @@
+{
+  "language": "rust",
+  "scan": ["src/**/*.rs", "crusts/*/src/*.rs"],
+  "layers": [
+    {"name": "registry",
+     "files": ["src/registry.rs"],
+     "allow": ["std", "serde", "serde_json"]},
+    {"name": "kernel",
+     "files": ["src/manifest.rs", "src/canon.rs", "src/validate.rs", "src/graph.rs"],
+     "allow": ["std", "core", "alloc", "serde", "serde_json", "indexmap", "sha2", "thiserror",
+               "crate::manifest", "crate::canon", "crate::validate", "crate::graph"]},
+    {"name": "io-shell",
+     "files": ["src/store.rs"],
+     "allow": ["*", "crate::manifest", "crate::canon", "crate::validate"]},
+    {"name": "crate-root",
+     "files": ["src/lib.rs"],
+     "allow": ["*", "crate"]},
+    {"name": "cli",
+     "files": ["src/bin/slick.rs"],
+     "allow": ["*", "slick"]},
+    {"name": "crusts",
+     "files": ["crusts/python/src/lib.rs", "crusts/wasm/src/lib.rs"],
+     "allow": ["*", "slick"]}
+  ]
+}

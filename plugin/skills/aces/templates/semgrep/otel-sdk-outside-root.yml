@@ -1,0 +1,31 @@
+# A component instruments itself through the OpenTelemetry API, which does nothing until an
+# application installs an SDK; only the composition root installs one, so telemetry is off by
+# default and on by configuration. Flags an SDK or exporter import, or a call that installs a
+# global provider, anywhere outside the root. From matrix (gnx c5816fb): the SDK and the OTLP
+# exporters are imported in composition/telemetry.py alone, and the otel observer in
+# adapters/_out/observers/otel.py imports the API only. Edit the root paths to your project's.
+rules:
+  - id: otel-sdk-outside-root
+    languages: [python]
+    severity: WARNING
+    message: >-
+      An OpenTelemetry SDK or exporter is imported, or a global provider installed, outside
+      the composition root. A library that installs a provider decides for every application
+      that imports it whether telemetry is on and where it goes. Instrument through the API
+      (opentelemetry.trace, .metrics, .context, .propagate) and install the SDK in the root.
+    paths:
+      exclude:
+        # The composition root, where the SDK is installed; edit to yours.
+        - "**/composition/**"
+        - "**/__main__.py"
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: import $M
+              - pattern: from $M import $X
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^opentelemetry\.(sdk|exporter)(\.|$)
+      - pattern: opentelemetry.trace.set_tracer_provider(...)
+      - pattern: opentelemetry.metrics.set_meter_provider(...)
+      - pattern: opentelemetry._logs.set_logger_provider(...)

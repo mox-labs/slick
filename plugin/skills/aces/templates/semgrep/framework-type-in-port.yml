@@ -1,0 +1,24 @@
+# A framework or provider type in a port ties every implementation and caller to that
+# framework. Flags imports of the listed packages from files under ports/ or domain/.
+# Edit the package list and the paths to your project's.
+rules:
+  - id: framework-type-in-port
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A port or domain module imports a framework or provider package; its types then sit
+      in the port's contract. Keep the port in the domain's own types and translate in the
+      adapter.
+    paths:
+      include:
+        - "**/ports/**"
+        - "**/domain/**"
+    patterns:
+      - pattern-either:
+          - pattern: import $PKG
+          - pattern: from $PKG import $X
+          - pattern: from $PKG.$SUB import $X
+      # The frameworks this project keeps out of its ports; edit to yours.
+      - metavariable-regex:
+          metavariable: $PKG
+          regex: ^(pydantic_ai|langchain\w*|openai|anthropic|claude_agent_sdk)$

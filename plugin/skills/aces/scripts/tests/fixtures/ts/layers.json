@@ -1,0 +1,8 @@
+{
+  "language": "typescript",
+  "scan": ["src/**/*.ts"],
+  "layers": [
+    {"name": "domain", "files": ["src/domain/**/*.ts"], "allow": ["~/domain", "zod"]},
+    {"name": "adapters", "files": ["src/adapters/*.ts"], "allow": ["~/domain", "~/adapters", "openai", "node:fs"]}
+  ]
+}
